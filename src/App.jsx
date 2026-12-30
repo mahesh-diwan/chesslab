@@ -7,6 +7,7 @@ import { BrandMark, IconLab, IconPlay, IconPuzzles, IconReview } from "./compone
 import { createEngineClient } from "./engine/stockfish";
 import {
   applyGamificationEvent,
+  CIRCUIT_REWARD_XP,
   defaultGamificationState,
   nextRank,
   normalizeGamificationState,
@@ -60,7 +61,7 @@ const TABS = [
     label: "Play Engine",
     short: "Play",
     icon: IconPlay,
-    accent: "var(--arc-lime)",
+    accent: "var(--arc-violet)",
     title: "Play Stockfish.",
     lead: "Pick a side and rating. Finish the game, then send it to review.",
     specs: [
@@ -345,10 +346,56 @@ export default function App() {
             <div className="arcade-toast" role="status">
               <span className="arcade-toast__xp">+{lastReward.totalXp} XP</span>
               {lastReward.questCompleted ? <span className="arcade-toast__tag">QUEST CLEAR!</span> : null}
+              {lastReward.circuitCompleted ? <span className="arcade-toast__tag arcade-toast__tag--circuit">CIRCUIT CLEAR!</span> : null}
               {lastReward.leveledUp ? <span className="arcade-toast__tag arcade-toast__tag--level">LEVEL UP!</span> : null}
             </div>
           ) : null}
         </div>
+
+        {(() => {
+          const daily = gamification.daily;
+          const circuit = [
+            { key: "review", label: "Review a game", hint: daily.reviewed ? "Logged" : "Analyze", done: daily.reviewed, tab: "review" },
+            { key: "tactics", label: "Solve 3 tactics", hint: `${daily.tactics}/3`, done: daily.tactics >= 3, tab: "puzzles" },
+            { key: "arena", label: "Finish an arena game", hint: daily.arena ? "Logged" : "Play", done: daily.arena, tab: "play" },
+          ];
+          const doneCount = circuit.filter((step) => step.done).length;
+          return (
+            <section
+              className={`daily-circuit shell${daily.circuitClaimed ? " is-cleared" : ""}`}
+              aria-label="Daily circuit"
+            >
+              <div className="daily-circuit__head">
+                <span className="daily-circuit__k">Daily Circuit</span>
+                <span className="daily-circuit__count">{doneCount}/3</span>
+                <span className="daily-circuit__reward">
+                  {daily.circuitClaimed ? "CLEARED · BACK TOMORROW" : `CLEAR FOR +${CIRCUIT_REWARD_XP} XP`}
+                </span>
+              </div>
+              <ol className="daily-circuit__track">
+                {circuit.map((step, i) => (
+                  <li key={step.key} className={`daily-circuit__item${step.done ? " is-done" : ""}`}>
+                    <button
+                      type="button"
+                      className="daily-circuit__step"
+                      onClick={() => {
+                        if (step.key === "tactics") setPuzzlesMode("mistakes");
+                        setActiveTab(step.tab);
+                      }}
+                      title={`Go to ${step.label}`}
+                    >
+                      <span className="daily-circuit__node" aria-hidden="true">{step.done ? "✓" : `0${i + 1}`}</span>
+                      <span className="daily-circuit__text">
+                        <b>{step.label}</b>
+                        <em>{step.hint}</em>
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          );
+        })()}
 
         <main id="top">
           <section className="hero">

@@ -22,12 +22,12 @@ export function levelForXp(xp) {
 }
 
 export const RANKS = [
-  { level: 1, title: "Pawn", icon: "♟", tint: "#8b959e" },
-  { level: 3, title: "Knight", icon: "♞", tint: "#8ae3ff" },
-  { level: 5, title: "Bishop", icon: "♝", tint: "#44cfff" },
-  { level: 7, title: "Rook", icon: "♜", tint: "#a86af4" },
-  { level: 9, title: "Queen", icon: "♛", tint: "#c9a4ff" },
-  { level: 15, title: "King", icon: "♚", tint: "#ff7c6f" },
+  { level: 1, title: "Pawn", icon: "♟", tint: "#b8aed0" },
+  { level: 3, title: "Knight", icon: "♞", tint: "#5cc8ff" },
+  { level: 5, title: "Bishop", icon: "♝", tint: "#5ff0c0" },
+  { level: 7, title: "Rook", icon: "♜", tint: "#b68cff" },
+  { level: 9, title: "Queen", icon: "♛", tint: "#ff7aa8" },
+  { level: 15, title: "King", icon: "♚", tint: "#ffd166" },
 ];
 
 export function rankForLevel(level) {
@@ -61,6 +61,16 @@ function makeQuest(day) {
   };
 }
 
+function makeDaily(day) {
+  return {
+    day,
+    reviewed: false,
+    tactics: 0,
+    arena: false,
+    circuitClaimed: false,
+  };
+}
+
 export function defaultGamificationState(now = new Date()) {
   const day = dayKey(now);
   return {
@@ -69,12 +79,14 @@ export function defaultGamificationState(now = new Date()) {
     streakDays: 0,
     lastActiveDay: null,
     quest: makeQuest(day),
+    daily: makeDaily(day),
     stats: {
       puzzlesCorrect: 0,
       puzzlesWrong: 0,
       mistakesFixed: 0,
       gamesAnalyzed: 0,
       gamesCompleted: 0,
+      circuitsCleared: 0,
     },
   };
 }
@@ -90,6 +102,8 @@ function normalize(state, now = new Date()) {
     lastActiveDay === day ||
     (lastActiveDay !== null && lastActiveDay === prevDayKey(day));
   const safeXp = Math.max(0, Number(s.xp) || 0);
+  const daily = s.daily && typeof s.daily === "object" ? s.daily : {};
+  const sameDaily = daily.day === day;
   return {
     ...base,
     ...s,
@@ -110,6 +124,16 @@ function normalize(state, now = new Date()) {
           claimed: Boolean(quest.claimed),
         }
       : makeQuest(day),
+    daily: sameDaily
+      ? {
+          ...makeDaily(day),
+          day,
+          reviewed: Boolean(daily.reviewed),
+          tactics: Math.max(0, Math.min(3, Number(daily.tactics) || 0)),
+          arena: Boolean(daily.arena),
+          circuitClaimed: Boolean(daily.circuitClaimed),
+        }
+      : makeDaily(day),
     stats: { ...base.stats, ...(s.stats && typeof s.stats === "object" ? s.stats : {}) },
   };
 }
@@ -122,11 +146,14 @@ const EVENT_XP = {
   game_completed: 10,
 };
 
+export const CIRCUIT_REWARD_XP = 40;
+
 export const XP_GUIDE = [
   { key: "puzzle_correct", label: "Solve a puzzle", xp: EVENT_XP.puzzle_correct },
   { key: "mistake_retry_correct", label: "Retry & find the best move", xp: EVENT_XP.mistake_retry_correct },
   { key: "game_analyzed", label: "Analyze a game", xp: EVENT_XP.game_analyzed },
   { key: "game_completed", label: "Finish a game vs engine", xp: EVENT_XP.game_completed },
+  { key: "daily_circuit", label: "Clear the daily circuit", xp: CIRCUIT_REWARD_XP },
 ];
 
 export const QUEST_REWARD_XP = 50;
@@ -146,7 +173,10 @@ export function applyGamificationEvent(state, event, now = new Date()) {
   const type = typeof event === "string" ? event : event?.type;
   const normalized = normalize(state, now);
   if (!type || !(type in EVENT_XP)) {
-    return { state: normalized, reward: { xp: 0, questXp: 0, leveledUp: false, questCompleted: false } };
+    return {
+      state: normalized,
+      reward: { xp: 0, questXp: 0, circuitXp: 0, totalXp: 0, leveledUp: false, questCompleted: false, circuitCompleted: false },
+    };
   }
 
   const day = dayKey(now);
@@ -186,6 +216,22 @@ export function applyGamificationEvent(state, event, now = new Date()) {
     }
   }
 
+  // Daily circuit: review one game, solve three tactics, finish one arena game.
+  const daily = { ...normalized.daily };
+  if (type === "game_analyzed") daily.reviewed = true;
+  if (fixesMistake) daily.tactics = Math.min(3, daily.tactics + 1);
+  if (type === "game_completed") daily.arena = true;
+  const circuitReady = daily.reviewed && daily.tactics >= 3 && daily.arena;
+  let circuitXp = 0;
+  let circuitCompleted = false;
+  if (circuitReady && !daily.circuitClaimed) {
+    daily.circuitClaimed = true;
+    circuitCompleted = true;
+    circuitXp = CIRCUIT_REWARD_XP;
+    xp += circuitXp;
+    stats.circuitsCleared += 1;
+  }
+
   const beforeLevel = levelForXp(normalized.xp);
   const level = levelForXp(xp);
 
@@ -196,14 +242,17 @@ export function applyGamificationEvent(state, event, now = new Date()) {
       streakDays,
       lastActiveDay,
       quest,
+      daily,
       stats,
     },
     reward: {
       xp: EVENT_XP[type] || 0,
       questXp,
-      totalXp: (EVENT_XP[type] || 0) + questXp,
+      circuitXp,
+      totalXp: (EVENT_XP[type] || 0) + questXp + circuitXp,
       leveledUp: level > beforeLevel,
       questCompleted,
+      circuitCompleted,
       type,
     },
   };

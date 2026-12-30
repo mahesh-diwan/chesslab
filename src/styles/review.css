@@ -4,8 +4,8 @@
    ============================================================ */
 
 @keyframes rvPulse {
-  0%, 100% { filter: brightness(1); box-shadow: 0 0 14px rgba(139, 210, 236, 0.22); }
-  50% { filter: brightness(1.08); box-shadow: 0 0 24px rgba(139, 210, 236, 0.48); }
+  0%, 100% { filter: brightness(1); box-shadow: 0 0 14px rgba(132, 208, 243, 0.22); }
+  50% { filter: brightness(1.08); box-shadow: 0 0 24px rgba(132, 208, 243, 0.48); }
 }
 
 @keyframes rvShimmer {
@@ -19,8 +19,8 @@
 }
 
 @keyframes rvGlow {
-  0%, 100% { box-shadow: 0 0 0 1px rgba(173, 114, 234, 0.1), 0 0 18px rgba(139, 210, 236, 0.08); }
-  50% { box-shadow: 0 0 0 1px rgba(173, 114, 234, 0.28), 0 0 28px rgba(139, 210, 236, 0.2); }
+  0%, 100% { box-shadow: 0 0 0 1px rgba(170, 111, 237, 0.1), 0 0 18px rgba(132, 208, 243, 0.08); }
+  50% { box-shadow: 0 0 0 1px rgba(170, 111, 237, 0.28), 0 0 28px rgba(132, 208, 243, 0.2); }
 }
 
 @keyframes rvScan {
@@ -46,10 +46,10 @@
   align-items: center;
   gap: 5px;
   padding: 4px 8px;
-  border: 1px solid rgba(172, 176, 179, 0.4);
+  border: 1px solid rgba(188, 179, 163, 0.4);
   border-radius: 0;
-  background: rgba(172, 176, 179, 0.14);
-  color: #bd95e4;
+  background: rgba(188, 179, 163, 0.14);
+  color: #b98dec;
   font-family: var(--f-mono);
   font-size: 9px;
   font-weight: 700;
@@ -59,30 +59,30 @@
 }
 
 .app[data-tab="review"] .rv-chip--gold {
-  color: #021218;
-  background: linear-gradient(180deg, #8ddcf6, var(--arc-gold));
-  border-color: #8ddcf6;
-  box-shadow: 0 0 14px rgba(141, 220, 246, 0.35);
+  color: #0e0a14;
+  background: linear-gradient(180deg, #88d7fb, var(--arc-gold));
+  border-color: #88d7fb;
+  box-shadow: 0 0 14px rgba(136, 215, 251, 0.35);
 }
 
 .app[data-tab="review"] .rv-chip--cyan {
-  color: #031217;
-  background: linear-gradient(180deg, #9fd9ef, var(--arc-cyan));
-  border-color: #9fd9ef;
-  box-shadow: 0 0 14px rgba(139, 210, 236, 0.3);
+  color: #0e0a14;
+  background: linear-gradient(180deg, #99d8f5, var(--arc-cyan));
+  border-color: #99d8f5;
+  box-shadow: 0 0 14px rgba(132, 208, 243, 0.3);
 }
 
 .app[data-tab="review"] .rv-card {
   position: relative;
   min-width: 0;
   padding: 13px;
-  border: 1px solid rgba(172, 176, 179, 0.32);
+  border: 1px solid rgba(188, 179, 163, 0.32);
   border-radius: 0;
-  background: linear-gradient(180deg, rgba(16, 45, 56, 0.94), rgba(8, 22, 28, 0.96));
+  background: linear-gradient(180deg, rgba(27, 20, 38, 0.94), rgba(16, 12, 23, 0.96));
   box-shadow:
-    inset 0 1px 0 rgba(231, 124, 116, 0.05),
-    0 4px 0 rgba(7, 7, 7, 0.9),
-    0 12px 26px rgba(0, 0, 0, 0.28);
+    inset 0 1px 0 rgba(240, 124, 107, 0.05),
+    0 4px 0 rgba(11, 8, 16, 0.9),
+    0 12px 26px rgba(4, 3, 6, 0.28);
 }
 
 .app[data-tab="review"] .rv-card__head {
@@ -101,14 +101,14 @@
 }
 
 .app[data-tab="review"] .rv-cta.plaque--sun {
-  background: linear-gradient(90deg, #21a2d1, var(--arc-cyan)) !important;
-  color: #041115 !important;
-  border-color: #9edaef !important;
+  background: linear-gradient(90deg, #15a5e8, var(--arc-cyan)) !important;
+  color: #0d0a13 !important;
+  border-color: #98d8f5 !important;
   border-radius: 0;
   font-weight: 700;
   box-shadow:
-    inset 0 -3px 0 rgba(12, 53, 68, 0.28),
-    0 0 18px rgba(139, 210, 236, 0.28);
+    inset 0 -3px 0 rgba(29, 22, 40, 0.28),
+    0 0 18px rgba(132, 208, 243, 0.28);
 }
 
 .app[data-tab="review"] .plaque {
@@ -117,15 +117,15 @@
 }
 
 .app[data-tab="review"] .plaque--line {
-  background: rgba(12, 32, 40, 0.92);
-  border-color: rgba(172, 176, 179, 0.4);
-  color: #bd95e4;
+  background: rgba(23, 17, 32, 0.92);
+  border-color: rgba(188, 179, 163, 0.4);
+  color: #b98dec;
 }
 
 .app[data-tab="review"] .plaque--line:hover:not(:disabled) {
   border-color: var(--arc-cyan);
-  color: #e77c74;
-  box-shadow: 0 0 16px rgba(139, 210, 236, 0.18);
+  color: #f07c6b;
+  box-shadow: 0 0 16px rgba(132, 208, 243, 0.18);
 }
 
 .app[data-tab="review"] .plaque:hover:not(:disabled) {
@@ -138,28 +138,28 @@
 
 .app[data-tab="review"] .field {
   border-radius: 0;
-  border-color: rgba(172, 176, 179, 0.35);
-  background: rgba(5, 15, 19, 0.9);
+  border-color: rgba(188, 179, 163, 0.35);
+  background: rgba(13, 10, 19, 0.9);
   color: var(--ink);
 }
 
 .app[data-tab="review"] .field:focus {
   border-color: var(--arc-cyan);
-  box-shadow: 0 0 0 3px rgba(139, 210, 236, 0.14);
+  box-shadow: 0 0 0 3px rgba(132, 208, 243, 0.14);
   outline: none;
 }
 
 .app[data-tab="review"] .panel-head {
-  border-bottom-color: rgba(172, 176, 179, 0.22);
+  border-bottom-color: rgba(188, 179, 163, 0.22);
 }
 
 .app[data-tab="review"] .panel-head .micro {
-  color: #b1e1f1;
+  color: #a3dbf5;
   letter-spacing: 0.12em;
 }
 
 .app[data-tab="review"] .panel-head__meta {
-  color: #a9acaf;
+  color: #b9b09f;
   font-size: 9px;
 }
 
@@ -168,22 +168,22 @@
 .app[data-tab="review"] .rv-head .section-head__name {
   font-family: var(--f-display);
   font-size: clamp(1.9rem, 3.2vw, 2.7rem);
-  color: #8ddcf6;
-  text-shadow: 0 0 26px rgba(141, 220, 246, 0.22);
+  color: #88d7fb;
+  text-shadow: 0 0 26px rgba(136, 215, 251, 0.22);
 }
 
 .app[data-tab="review"] .rv-head .section-head__dot {
   background: var(--arc-cyan);
   border-radius: 0;
-  box-shadow: 0 0 0 4px rgba(139, 210, 236, 0.14), 0 0 16px rgba(139, 210, 236, 0.6);
+  box-shadow: 0 0 0 4px rgba(132, 208, 243, 0.14), 0 0 16px rgba(132, 208, 243, 0.6);
 }
 
 .app[data-tab="review"] .rv-head .section-head__meta {
   padding: 5px 9px;
-  border: 1px solid rgba(172, 176, 179, 0.3);
+  border: 1px solid rgba(188, 179, 163, 0.3);
   border-radius: 0;
-  background: rgba(172, 176, 179, 0.1);
-  color: #bfc1c3;
+  background: rgba(188, 179, 163, 0.1);
+  color: #cbc4b7;
   font-family: var(--f-mono);
   font-size: 8.5px;
 }
@@ -199,16 +199,16 @@
 
 .app[data-tab="review"] .rv-panel.rv-load {
   padding: 14px;
-  border: 1px solid rgba(172, 176, 179, 0.36);
+  border: 1px solid rgba(188, 179, 163, 0.36);
   border-top: 2px solid var(--arc-gold);
   border-radius: 0;
   background:
-    radial-gradient(180px 120px at 0% 0%, rgba(141, 220, 246, 0.12), transparent 70%),
-    linear-gradient(180deg, rgba(15, 41, 52, 0.96), rgba(7, 20, 26, 0.97));
+    radial-gradient(180px 120px at 0% 0%, rgba(136, 215, 251, 0.12), transparent 70%),
+    linear-gradient(180deg, rgba(26, 20, 37, 0.96), rgba(15, 11, 22, 0.97));
   box-shadow:
-    inset 0 1px 0 rgba(231, 124, 116, 0.05),
-    0 5px 0 rgba(7, 7, 7, 0.9),
-    0 16px 34px rgba(0, 0, 0, 0.3);
+    inset 0 1px 0 rgba(240, 124, 107, 0.05),
+    0 5px 0 rgba(11, 8, 16, 0.9),
+    0 16px 34px rgba(4, 3, 6, 0.3);
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }
@@ -226,10 +226,10 @@
   gap: 6px;
   min-width: 0;
   padding: 6px 7px;
-  border: 1px solid rgba(172, 176, 179, 0.28);
+  border: 1px solid rgba(188, 179, 163, 0.28);
   border-radius: 0;
-  background: rgba(7, 18, 22, 0.7);
-  color: #9da1a5;
+  background: rgba(14, 11, 21, 0.7);
+  color: #b0a592;
   font-family: var(--f-mono);
   font-size: 8px;
   letter-spacing: 0.03em;
@@ -243,21 +243,21 @@
   height: 17px;
   flex: none;
   border-radius: 0;
-  background: rgba(172, 176, 179, 0.25);
-  color: #b1e1f1;
+  background: rgba(188, 179, 163, 0.25);
+  color: #a3dbf5;
   font-size: 9px;
   line-height: 1;
 }
 
 .app[data-tab="review"] .rv-steps li.is-on {
-  border-color: rgba(139, 210, 236, 0.45);
-  background: rgba(139, 210, 236, 0.08);
-  color: #9fd9ef;
+  border-color: rgba(132, 208, 243, 0.45);
+  background: rgba(132, 208, 243, 0.08);
+  color: #99d8f5;
 }
 
 .app[data-tab="review"] .rv-steps li.is-on b {
   background: var(--arc-cyan);
-  color: #031217;
+  color: #0e0a14;
 }
 
 .app[data-tab="review"] .rv-load .load-form {
@@ -291,7 +291,7 @@
 
 .app[data-tab="review"] .rv-load .load-hint {
   margin-top: 10px;
-  color: #9ea2a5;
+  color: #b0a593;
   font-size: 11px;
 }
 
@@ -299,22 +299,22 @@
   margin-top: 16px;
   margin-bottom: 8px;
   padding-bottom: 7px;
-  border-bottom: 1px solid rgba(172, 176, 179, 0.18);
+  border-bottom: 1px solid rgba(188, 179, 163, 0.18);
 }
 
 .app[data-tab="review"] .rv-load .load-sub .micro {
-  color: #d4d8db;
+  color: #ded9d1;
   letter-spacing: 0.1em;
 }
 
 .app[data-tab="review"] .rv-load .load-secondary {
   margin-top: 12px;
   padding-top: 10px;
-  border-top: 1px solid rgba(172, 176, 179, 0.18);
+  border-top: 1px solid rgba(188, 179, 163, 0.18);
 }
 
 .app[data-tab="review"] .rv-load .load-secondary > summary {
-  color: #bfc1c3;
+  color: #cbc4b7;
 }
 
 .app[data-tab="review"] .rv-load .load-secondary > summary::before {
@@ -328,7 +328,7 @@
 }
 
 .app[data-tab="review"] .rv-load .load-pgn > summary {
-  color: #bfc1c3;
+  color: #cbc4b7;
 }
 
 .app[data-tab="review"] .rv-load .load-pgn > summary::before {
@@ -366,29 +366,29 @@
 
 .app[data-tab="review"] .rv-load .game-row {
   padding: 9px 10px;
-  border: 1px solid rgba(172, 176, 179, 0.24);
-  border-left: 3px solid rgba(172, 176, 179, 0.35);
+  border: 1px solid rgba(188, 179, 163, 0.24);
+  border-left: 3px solid rgba(188, 179, 163, 0.35);
   border-radius: 0;
-  background: rgba(9, 24, 29, 0.72);
+  background: rgba(16, 12, 23, 0.72);
   transition: transform 140ms ease, border-color 140ms ease, background-color 140ms ease, box-shadow 140ms ease;
 }
 
 .app[data-tab="review"] .rv-load .game-row:hover:not(:disabled) {
   transform: translateY(-1px);
-  border-color: rgba(139, 210, 236, 0.45);
+  border-color: rgba(132, 208, 243, 0.45);
   border-left-color: var(--arc-cyan);
-  background: rgba(139, 210, 236, 0.07);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+  background: rgba(132, 208, 243, 0.07);
+  box-shadow: 0 4px 14px rgba(4, 3, 6, 0.3);
 }
 
 .app[data-tab="review"] .rv-load .game-row.is-active {
-  border-color: rgba(141, 220, 246, 0.55);
+  border-color: rgba(136, 215, 251, 0.55);
   border-left-color: var(--arc-gold);
-  background: rgba(141, 220, 246, 0.08);
+  background: rgba(136, 215, 251, 0.08);
 }
 
 .app[data-tab="review"] .rv-load .game-row__players {
-  color: #eeeff0;
+  color: #f2f0ec;
   font-size: 12px;
 }
 
@@ -397,7 +397,7 @@
 }
 
 .app[data-tab="review"] .rv-load .game-row__meta {
-  color: #9ea2a5;
+  color: #b0a593;
   font-size: 8px;
   line-height: 1.45;
 }
@@ -412,28 +412,28 @@
   padding: 0 8px;
   border-radius: 0;
   font-size: 8px;
-  color: #bd95e4;
-  border-color: rgba(173, 114, 234, 0.3);
+  color: #b98dec;
+  border-color: rgba(170, 111, 237, 0.3);
 }
 
 .app[data-tab="review"] .rv-load .archive-row .plaque:hover:not(:disabled) {
-  border-color: #ad72ea;
-  box-shadow: 0 0 12px rgba(173, 114, 234, 0.24);
+  border-color: #aa6fed;
+  box-shadow: 0 0 12px rgba(170, 111, 237, 0.24);
 }
 
 .app[data-tab="review"] .rv-mode .segmented {
   gap: 4px;
   padding: 3px;
-  border: 1px solid rgba(172, 176, 179, 0.3);
+  border: 1px solid rgba(188, 179, 163, 0.3);
   border-radius: 0;
-  background: rgba(5, 15, 19, 0.85);
+  background: rgba(13, 10, 19, 0.85);
 }
 
 .app[data-tab="review"] .rv-mode .segmented button {
   min-height: 34px;
   border-radius: 0;
   border: 0;
-  color: #a9acaf;
+  color: #b9b09f;
   font-size: 8.5px;
   letter-spacing: 0.05em;
 }
@@ -443,14 +443,14 @@
 }
 
 .app[data-tab="review"] .rv-mode .segmented button.is-active {
-  background: linear-gradient(180deg, #bcbfc2, var(--arc-violet));
-  color: #e77c74;
-  box-shadow: inset 0 -2px 0 rgba(15, 42, 53, 0.4), 0 0 14px rgba(172, 176, 179, 0.4);
+  background: linear-gradient(180deg, #c9c2b5, var(--arc-violet));
+  color: #f07c6b;
+  box-shadow: inset 0 -2px 0 rgba(26, 20, 37, 0.4), 0 0 14px rgba(188, 179, 163, 0.4);
 }
 
 .app[data-tab="review"] .rv-load .load-rerun {
   margin-top: 10px;
-  border-color: rgba(141, 220, 246, 0.4);
+  border-color: rgba(136, 215, 251, 0.4);
   color: var(--arc-gold);
 }
 
@@ -463,7 +463,7 @@
 }
 
 .app[data-tab="review"] .rv-boardmeta__k {
-  color: #d4d8db;
+  color: #ded9d1;
   letter-spacing: 0.12em;
 }
 
@@ -471,9 +471,9 @@
   min-width: 0;
   max-width: 100%;
   padding: 5px 10px;
-  border: 1px solid rgba(139, 210, 236, 0.28);
+  border: 1px solid rgba(132, 208, 243, 0.28);
   border-radius: 0;
-  background: rgba(139, 210, 236, 0.07);
+  background: rgba(132, 208, 243, 0.07);
   color: var(--arc-cyan);
   font-size: 9px;
   text-align: left;
@@ -482,8 +482,8 @@
 }
 
 .app[data-tab="review"] .rv-readout.is-live {
-  border-color: rgba(141, 220, 246, 0.4);
-  background: rgba(141, 220, 246, 0.08);
+  border-color: rgba(136, 215, 251, 0.4);
+  background: rgba(136, 215, 251, 0.08);
   color: var(--arc-gold);
 }
 
@@ -502,9 +502,9 @@
   min-height: 38px;
   margin-bottom: 6px;
   padding: 5px 9px;
-  border: 1px solid rgba(172, 176, 179, 0.24);
+  border: 1px solid rgba(188, 179, 163, 0.24);
   border-radius: 0;
-  background: linear-gradient(180deg, rgba(14, 39, 49, 0.9), rgba(7, 20, 26, 0.9));
+  background: linear-gradient(180deg, rgba(25, 19, 35, 0.9), rgba(15, 11, 22, 0.9));
 }
 
 .app[data-tab="review"] .rv-board-col .player-strip--bottom {
@@ -522,28 +522,28 @@
 }
 
 .app[data-tab="review"] .rv-board-col .player-chip--w {
-  background: linear-gradient(180deg, #8ddcf6, #97d7ed);
-  color: #07222b;
-  border: 1px solid #e77c74;
+  background: linear-gradient(180deg, #88d7fb, #91d4f3);
+  color: #161120;
+  border: 1px solid #f07c6b;
 }
 
 .app[data-tab="review"] .rv-board-col .player-chip--b {
-  background: linear-gradient(180deg, #184252, #0a1c24);
-  color: #bd95e4;
-  border: 1px solid rgba(172, 176, 179, 0.55);
+  background: linear-gradient(180deg, #251d33, #16101e);
+  color: #b98dec;
+  border: 1px solid rgba(188, 179, 163, 0.55);
 }
 
 .app[data-tab="review"] .rv-board-col .player-strip__name {
-  color: #b1e1f1;
+  color: #a3dbf5;
   font-size: 13px;
   font-weight: 600;
 }
 
 .app[data-tab="review"] .rv-board-col .player-strip__result {
   padding: 3px 6px;
-  border: 1px solid rgba(141, 220, 246, 0.35);
+  border: 1px solid rgba(136, 215, 251, 0.35);
   border-radius: 0;
-  background: rgba(141, 220, 246, 0.1);
+  background: rgba(136, 215, 251, 0.1);
   color: var(--arc-gold);
   font-size: 8.5px;
 }
@@ -557,17 +557,17 @@
 
 .app[data-tab="review"] .rv-boardplate.board-plate {
   padding: 10px;
-  border: 1px solid rgba(172, 176, 179, 0.4);
+  border: 1px solid rgba(188, 179, 163, 0.4);
   border-top: 2px solid var(--arc-cyan);
   border-radius: 0;
   background:
-    radial-gradient(420px 220px at 50% 0%, rgba(172, 176, 179, 0.18), transparent 70%),
-    linear-gradient(160deg, rgba(15, 42, 53, 0.96), rgba(6, 17, 22, 0.98));
+    radial-gradient(420px 220px at 50% 0%, rgba(188, 179, 163, 0.18), transparent 70%),
+    linear-gradient(160deg, rgba(26, 20, 37, 0.96), rgba(14, 10, 20, 0.98));
   box-shadow:
-    inset 0 1px 0 rgba(231, 124, 116, 0.06),
-    0 6px 0 rgba(3, 9, 12, 0.92),
-    0 22px 50px rgba(0, 0, 0, 0.42),
-    0 0 46px rgba(139, 210, 236, 0.08);
+    inset 0 1px 0 rgba(240, 124, 107, 0.06),
+    0 6px 0 rgba(11, 8, 16, 0.92),
+    0 22px 50px rgba(4, 3, 6, 0.42),
+    0 0 46px rgba(132, 208, 243, 0.08);
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }
@@ -583,24 +583,24 @@
 
 .app[data-tab="review"] .rv-boardplate .board-wrap {
   border-radius: 0;
-  box-shadow: 0 0 0 2px rgba(139, 210, 236, 0.18), 0 12px 30px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 0 0 2px rgba(132, 208, 243, 0.18), 0 12px 30px rgba(4, 3, 6, 0.45);
   overflow: hidden;
 }
 
 .app[data-tab="review"] .rv-boardplate .eval-bar {
   border-radius: 0;
-  border-color: rgba(139, 210, 236, 0.35);
-  background: linear-gradient(180deg, #1d1e20, #0e0f10);
+  border-color: rgba(132, 208, 243, 0.35);
+  background: linear-gradient(180deg, #191323, #0e0b15);
 }
 
 .app[data-tab="review"] .rv-boardplate .eval-bar__fill {
-  background: linear-gradient(180deg, #9edaf0, var(--arc-cyan) 65%);
+  background: linear-gradient(180deg, #98d8f6, var(--arc-cyan) 65%);
 }
 
 .app[data-tab="review"] .rv-boardplate .eval-bar__score {
   border-radius: 0;
-  background: rgba(7, 18, 22, 0.92);
-  color: #b1e1f1;
+  background: rgba(14, 11, 21, 0.92);
+  color: #a3dbf5;
   font-family: var(--f-mono);
   font-size: 7px;
   font-weight: 700;
@@ -611,25 +611,25 @@
 .app[data-tab="review"] .rv-scan {
   position: relative;
   gap: 12px;
-  border: 1px dashed rgba(139, 210, 236, 0.35);
+  border: 1px dashed rgba(132, 208, 243, 0.35);
   border-radius: 0;
-  background-color: rgba(7, 18, 22, 0.92);
+  background-color: rgba(14, 11, 21, 0.92);
   background-image: repeating-linear-gradient(
     135deg,
     transparent 0 14px,
-    rgba(139, 210, 236, 0.08) 14px 15px
+    rgba(132, 208, 243, 0.08) 14px 15px
   );
   animation: rvScan 2.4s linear infinite;
 }
 
 .app[data-tab="review"] .rv-scan__glyph {
   color: var(--arc-cyan);
-  text-shadow: 0 0 24px rgba(139, 210, 236, 0.6);
+  text-shadow: 0 0 24px rgba(132, 208, 243, 0.6);
   animation: rvFloat 2.4s ease-in-out infinite;
 }
 
 .app[data-tab="review"] .rv-scan__title {
-  color: #8ddcf6;
+  color: #88d7fb;
   font-family: var(--f-display);
   font-size: clamp(1.5rem, 3vw, 2rem);
   line-height: 1;
@@ -638,7 +638,7 @@
 
 .app[data-tab="review"] .rv-scan .board-empty__text {
   max-width: 34ch;
-  color: #bcbec1;
+  color: #c9c1b4;
 }
 
 .app[data-tab="review"] .rv-scan__bar {
@@ -652,9 +652,9 @@
   flex: 1;
   width: auto;
   height: 10px;
-  border: 1px solid rgba(139, 210, 236, 0.35);
+  border: 1px solid rgba(132, 208, 243, 0.35);
   border-radius: 0;
-  background: rgba(231, 124, 116, 0.06);
+  background: rgba(240, 124, 107, 0.06);
   padding: 2px;
 }
 
@@ -663,7 +663,7 @@
   background: linear-gradient(90deg, var(--arc-pink), var(--arc-gold) 50%, var(--arc-cyan));
   background-size: 200% 100%;
   animation: rvShimmer 1.8s linear infinite;
-  box-shadow: 0 0 12px rgba(139, 210, 236, 0.45);
+  box-shadow: 0 0 12px rgba(132, 208, 243, 0.45);
 }
 
 .app[data-tab="review"] .rv-scan__pct {
@@ -678,7 +678,7 @@
 .app[data-tab="review"] .rv-scan__meta {
   display: flex;
   gap: 10px;
-  color: #a9acaf;
+  color: #b9b09f;
   font-family: var(--f-mono);
   font-size: 8.5px;
   letter-spacing: 0.08em;
@@ -689,22 +689,22 @@
 
 .app[data-tab="review"] .rv-empty {
   gap: 11px;
-  border: 1px dashed rgba(172, 176, 179, 0.4);
+  border: 1px dashed rgba(188, 179, 163, 0.4);
   border-radius: 0;
-  background-color: rgba(7, 18, 22, 0.9);
+  background-color: rgba(14, 11, 21, 0.9);
   background-image:
-    radial-gradient(rgba(172, 176, 179, 0.25) 1px, transparent 1px);
+    radial-gradient(rgba(188, 179, 163, 0.25) 1px, transparent 1px);
   background-size: 20px 20px;
 }
 
 .app[data-tab="review"] .rv-empty__glyph {
   color: var(--arc-gold);
-  text-shadow: 0 0 30px rgba(141, 220, 246, 0.45);
+  text-shadow: 0 0 30px rgba(136, 215, 251, 0.45);
   animation: rvFloat 3.6s ease-in-out infinite;
 }
 
 .app[data-tab="review"] .rv-empty__title {
-  color: #8ddcf6;
+  color: #88d7fb;
   font-family: var(--f-display);
   font-size: clamp(1.7rem, 3.4vw, 2.3rem);
   line-height: 1;
@@ -713,7 +713,7 @@
 
 .app[data-tab="review"] .rv-empty .board-empty__text {
   max-width: 36ch;
-  color: #bcbec1;
+  color: #c9c1b4;
 }
 
 .app[data-tab="review"] .rv-empty__steps {
@@ -728,10 +728,10 @@
   align-items: center;
   gap: 8px;
   padding: 8px 9px;
-  border: 1px solid rgba(172, 176, 179, 0.32);
+  border: 1px solid rgba(188, 179, 163, 0.32);
   border-radius: 0;
-  background: rgba(13, 35, 44, 0.88);
-  color: #b1e1f1;
+  background: rgba(24, 18, 34, 0.88);
+  color: #a3dbf5;
   font-size: 10.5px;
   line-height: 1.3;
   text-align: left;
@@ -744,11 +744,11 @@
   height: 22px;
   flex: none;
   border-radius: 0;
-  background: linear-gradient(180deg, #bcbfc2, var(--arc-violet));
-  color: #e77c74;
+  background: linear-gradient(180deg, #c9c2b5, var(--arc-violet));
+  color: #f07c6b;
   font-family: var(--f-mono);
   font-size: 10px;
-  box-shadow: 0 0 12px rgba(172, 176, 179, 0.4);
+  box-shadow: 0 0 12px rgba(188, 179, 163, 0.4);
 }
 
 .app[data-tab="review"] .rv-empty .rv-cta {
@@ -768,10 +768,10 @@
   gap: 8px;
   margin-top: 12px;
   padding: 8px;
-  border: 1px solid rgba(172, 176, 179, 0.28);
+  border: 1px solid rgba(188, 179, 163, 0.28);
   border-radius: 0;
-  background: linear-gradient(180deg, rgba(13, 36, 45, 0.9), rgba(11, 12, 12, 0.94));
-  box-shadow: 0 4px 0 rgba(7, 7, 7, 0.85);
+  background: linear-gradient(180deg, rgba(24, 18, 34, 0.9), rgba(13, 10, 19, 0.94));
+  box-shadow: 0 4px 0 rgba(11, 8, 16, 0.85);
 }
 
 .app[data-tab="review"] .rv-transport .transport__group {
@@ -781,37 +781,37 @@
 .app[data-tab="review"] .rv-transport .transport__btn {
   width: 38px;
   height: 38px;
-  border: 1px solid rgba(172, 176, 179, 0.38);
+  border: 1px solid rgba(188, 179, 163, 0.38);
   border-radius: 0;
-  background: rgba(10, 27, 33, 0.9);
-  color: #b1e1f1;
-  box-shadow: inset 0 -2px 0 rgba(3, 9, 12, 0.7);
+  background: rgba(21, 16, 30, 0.9);
+  color: #a3dbf5;
+  box-shadow: inset 0 -2px 0 rgba(11, 8, 16, 0.7);
   transition: transform 130ms ease, border-color 130ms ease, background-color 130ms ease, box-shadow 130ms ease, color 130ms ease;
 }
 
 .app[data-tab="review"] .rv-transport .transport__btn:hover:not(:disabled) {
   transform: translateY(-2px);
   color: var(--arc-cyan);
-  border-color: rgba(139, 210, 236, 0.55);
-  background: rgba(139, 210, 236, 0.08);
-  box-shadow: inset 0 -2px 0 rgba(3, 9, 12, 0.7), 0 0 14px rgba(139, 210, 236, 0.2);
+  border-color: rgba(132, 208, 243, 0.55);
+  background: rgba(132, 208, 243, 0.08);
+  box-shadow: inset 0 -2px 0 rgba(11, 8, 16, 0.7), 0 0 14px rgba(132, 208, 243, 0.2);
 }
 
 .app[data-tab="review"] .rv-transport .transport__btn.is-main {
-  border-color: #9edaef;
-  background: linear-gradient(180deg, #9fd9ef, var(--arc-cyan));
-  color: #041115;
-  box-shadow: inset 0 -3px 0 rgba(12, 53, 68, 0.28), 0 0 18px rgba(139, 210, 236, 0.35);
+  border-color: #98d8f5;
+  background: linear-gradient(180deg, #99d8f5, var(--arc-cyan));
+  color: #0d0a13;
+  box-shadow: inset 0 -3px 0 rgba(29, 22, 40, 0.28), 0 0 18px rgba(132, 208, 243, 0.35);
 }
 
 .app[data-tab="review"] .rv-transport .transport__btn.is-active {
   color: var(--arc-gold);
-  border-color: rgba(141, 220, 246, 0.55);
-  background: rgba(141, 220, 246, 0.1);
+  border-color: rgba(136, 215, 251, 0.55);
+  background: rgba(136, 215, 251, 0.1);
 }
 
 .app[data-tab="review"] .rv-transport .transport__pos {
-  color: #d4d8db;
+  color: #ded9d1;
   font-size: 9.5px;
   letter-spacing: 0.08em;
 }
@@ -828,16 +828,16 @@
   flex-direction: column;
   gap: 12px;
   padding: 14px;
-  border: 1px solid rgba(172, 176, 179, 0.36);
+  border: 1px solid rgba(188, 179, 163, 0.36);
   border-top: 2px solid var(--arc-cyan);
   border-radius: 0;
   background:
-    radial-gradient(240px 140px at 100% 0%, rgba(139, 210, 236, 0.1), transparent 70%),
-    linear-gradient(180deg, rgba(14, 39, 49, 0.96), rgba(11, 12, 12, 0.97));
+    radial-gradient(240px 140px at 100% 0%, rgba(132, 208, 243, 0.1), transparent 70%),
+    linear-gradient(180deg, rgba(25, 19, 35, 0.96), rgba(13, 10, 19, 0.97));
   box-shadow:
-    inset 0 1px 0 rgba(231, 124, 116, 0.05),
-    0 5px 0 rgba(7, 7, 7, 0.9),
-    0 18px 38px rgba(0, 0, 0, 0.32);
+    inset 0 1px 0 rgba(240, 124, 107, 0.05),
+    0 5px 0 rgba(11, 8, 16, 0.9),
+    0 18px 38px rgba(4, 3, 6, 0.32);
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }
@@ -852,10 +852,10 @@
 
 .app[data-tab="review"] .rv-opening {
   padding: 6px 10px;
-  border: 1px solid rgba(141, 220, 246, 0.3);
+  border: 1px solid rgba(136, 215, 251, 0.3);
   border-radius: 0;
-  background: rgba(141, 220, 246, 0.07);
-  color: #d7dbdd;
+  background: rgba(136, 215, 251, 0.07);
+  color: #e0dcd4;
   font-size: 10px;
   line-height: 1.35;
   align-self: flex-start;
@@ -874,9 +874,9 @@
 
 .app[data-tab="review"] .rv-graph-card .eval-graph {
   margin-bottom: 0;
-  border: 1px solid rgba(172, 176, 179, 0.3);
+  border: 1px solid rgba(188, 179, 163, 0.3);
   border-radius: 0;
-  background: linear-gradient(180deg, rgba(139, 210, 236, 0.07), rgba(7, 18, 22, 0.85));
+  background: linear-gradient(180deg, rgba(132, 208, 243, 0.07), rgba(14, 11, 21, 0.85));
   overflow: hidden;
 }
 
@@ -887,15 +887,15 @@
 .app[data-tab="review"] .rv-graph-card .eval-graph__line {
   stroke: var(--arc-cyan);
   stroke-width: 1.8;
-  filter: drop-shadow(0 0 4px rgba(139, 210, 236, 0.5));
+  filter: drop-shadow(0 0 4px rgba(132, 208, 243, 0.5));
 }
 
 .app[data-tab="review"] .rv-graph-card .eval-graph__area {
-  fill: rgba(139, 210, 236, 0.12);
+  fill: rgba(132, 208, 243, 0.12);
 }
 
 .app[data-tab="review"] .rv-graph-card .eval-graph__mid {
-  stroke: rgba(231, 124, 116, 0.16);
+  stroke: rgba(240, 124, 107, 0.16);
 }
 
 .app[data-tab="review"] .rv-graph-card .eval-graph__cursor {
@@ -906,11 +906,11 @@
 
 .app[data-tab="review"] .rv-graph-card .eval-graph__dot {
   fill: var(--arc-pink);
-  filter: drop-shadow(0 0 5px rgba(173, 114, 234, 0.9));
+  filter: drop-shadow(0 0 5px rgba(170, 111, 237, 0.9));
 }
 
 .app[data-tab="review"] .rv-graph-card .eval-graph__axis {
-  fill: #a9acaf;
+  fill: #b9b09f;
   font-size: 8px;
 }
 
@@ -920,15 +920,15 @@
   gap: 12px;
   margin-bottom: 0;
   padding: 12px;
-  border: 1px solid rgba(173, 114, 234, 0.3);
+  border: 1px solid rgba(170, 111, 237, 0.3);
   border-radius: 0;
   background:
-    radial-gradient(220px 130px at 0% 0%, rgba(173, 114, 234, 0.12), transparent 70%),
-    linear-gradient(180deg, rgba(16, 45, 56, 0.94), rgba(8, 22, 28, 0.96));
+    radial-gradient(220px 130px at 0% 0%, rgba(170, 111, 237, 0.12), transparent 70%),
+    linear-gradient(180deg, rgba(27, 20, 38, 0.94), rgba(16, 12, 23, 0.96));
   box-shadow:
-    inset 0 1px 0 rgba(231, 124, 116, 0.05),
-    0 4px 0 rgba(7, 7, 7, 0.9),
-    0 12px 26px rgba(0, 0, 0, 0.26);
+    inset 0 1px 0 rgba(240, 124, 107, 0.05),
+    0 4px 0 rgba(11, 8, 16, 0.9),
+    0 12px 26px rgba(4, 3, 6, 0.26);
 }
 
 .app[data-tab="review"] .rv-report__head {
@@ -940,13 +940,13 @@
 
 .app[data-tab="review"] .rv-report__title {
   margin-top: 4px;
-  color: #8ddcf6;
+  color: #88d7fb;
   font-family: var(--f-display);
   font-size: 26px;
   font-weight: 700;
   line-height: 1;
   letter-spacing: 0.005em;
-  text-shadow: 0 0 18px rgba(141, 220, 246, 0.18);
+  text-shadow: 0 0 18px rgba(136, 215, 251, 0.18);
 }
 
 .app[data-tab="review"] .rv-report__grid {
@@ -962,10 +962,10 @@
   gap: 8px;
   min-width: 0;
   padding: 10px;
-  border: 1px solid rgba(172, 176, 179, 0.3);
+  border: 1px solid rgba(188, 179, 163, 0.3);
   border-radius: 0;
-  background: linear-gradient(180deg, rgba(11, 30, 37, 0.92), rgba(6, 17, 21, 0.94));
-  box-shadow: inset 0 1px 0 rgba(231, 124, 116, 0.04);
+  background: linear-gradient(180deg, rgba(22, 17, 31, 0.92), rgba(14, 10, 20, 0.94));
+  box-shadow: inset 0 1px 0 rgba(240, 124, 107, 0.04);
   overflow: hidden;
 }
 
@@ -998,20 +998,20 @@
 }
 
 .app[data-tab="review"] .rv-acc-card__top .player-chip--w {
-  background: linear-gradient(180deg, #8ddcf6, #97d7ed);
-  color: #07222b;
+  background: linear-gradient(180deg, #88d7fb, #91d4f3);
+  color: #161120;
 }
 
 .app[data-tab="review"] .rv-acc-card__top .player-chip--b {
-  background: linear-gradient(180deg, #184252, #0a1c24);
-  color: #bd95e4;
-  border: 1px solid rgba(172, 176, 179, 0.55);
+  background: linear-gradient(180deg, #251d33, #16101e);
+  color: #b98dec;
+  border: 1px solid rgba(188, 179, 163, 0.55);
 }
 
 .app[data-tab="review"] .rv-acc-card .summary-row__name {
   flex: 1;
   min-width: 0;
-  color: #b1e1f1;
+  color: #a3dbf5;
   font-size: 11px;
   font-weight: 600;
   overflow: hidden;
@@ -1021,7 +1021,7 @@
 
 .app[data-tab="review"] .rv-acc-card__side {
   flex: none;
-  color: #909499;
+  color: #9f968a;
   font-family: var(--f-mono);
   font-size: 7.5px;
   font-weight: 700;
@@ -1058,7 +1058,7 @@
 }
 
 .app[data-tab="review"] .rv-acc-card__caption {
-  color: #9da1a5;
+  color: #b0a592;
   font-family: var(--f-mono);
   font-size: 7.5px;
   letter-spacing: 0.06em;
@@ -1075,13 +1075,13 @@
 .app[data-tab="review"] .rv-acc-card__meta > div {
   min-width: 0;
   padding: 5px 6px;
-  border: 1px solid rgba(172, 176, 179, 0.22);
+  border: 1px solid rgba(188, 179, 163, 0.22);
   border-radius: 0;
-  background: rgba(172, 176, 179, 0.07);
+  background: rgba(188, 179, 163, 0.07);
 }
 
 .app[data-tab="review"] .rv-acc-card__meta dt {
-  color: #9da1a5;
+  color: #b0a592;
   font-family: var(--f-mono);
   font-size: 7px;
   letter-spacing: 0.04em;
@@ -1091,7 +1091,7 @@
 
 .app[data-tab="review"] .rv-acc-card__meta dd {
   margin: 2px 0 0;
-  color: #8ddcf6;
+  color: #88d7fb;
   font-family: var(--f-mono);
   font-size: 10px;
   font-weight: 700;
@@ -1113,7 +1113,7 @@
 }
 
 .app[data-tab="review"] .rv-phase__k {
-  color: #a9acaf;
+  color: #b9b09f;
   font-family: var(--f-mono);
   font-size: 7.5px;
   letter-spacing: 0.05em;
@@ -1121,7 +1121,7 @@
 }
 
 .app[data-tab="review"] .rv-phase__v {
-  color: #bd95e4;
+  color: #b98dec;
   font-family: var(--f-mono);
   font-size: 9px;
   font-weight: 700;
@@ -1132,7 +1132,7 @@
   grid-column: 1 / -1;
   height: 4px;
   border-radius: 0;
-  background: rgba(231, 124, 116, 0.07);
+  background: rgba(240, 124, 107, 0.07);
   overflow: hidden;
 }
 
@@ -1155,9 +1155,9 @@
   align-items: center;
   gap: 3px;
   padding: 2px 5px 2px 2px;
-  border: 1px solid rgba(172, 176, 179, 0.24);
+  border: 1px solid rgba(188, 179, 163, 0.24);
   border-radius: 0;
-  background: rgba(7, 18, 22, 0.75);
+  background: rgba(14, 11, 21, 0.75);
 }
 
 .app[data-tab="review"] .rv-tally__chip .badge--sm .badge__dot {
@@ -1167,13 +1167,13 @@
 }
 
 .app[data-tab="review"] .rv-tally__chip .tally__count {
-  color: #b1e1f1;
+  color: #a3dbf5;
   font-size: 8.5px;
   font-weight: 700;
 }
 
 .app[data-tab="review"] .rv-report .summary-row__none {
-  color: #909499;
+  color: #9f968a;
   font-size: 8.5px;
 }
 
@@ -1185,11 +1185,11 @@
   flex-direction: column;
   gap: 9px;
   padding: 11px;
-  border: 1px solid rgba(141, 220, 246, 0.45);
+  border: 1px solid rgba(136, 215, 251, 0.45);
   border-radius: 0;
   background:
-    linear-gradient(120deg, rgba(141, 220, 246, 0.13), rgba(173, 114, 234, 0.1) 55%, rgba(139, 210, 236, 0.08));
-  box-shadow: inset 0 1px 0 rgba(231, 124, 116, 0.08);
+    linear-gradient(120deg, rgba(136, 215, 251, 0.13), rgba(170, 111, 237, 0.1) 55%, rgba(132, 208, 243, 0.08));
+  box-shadow: inset 0 1px 0 rgba(240, 124, 107, 0.08);
   overflow: hidden;
 }
 
@@ -1197,7 +1197,7 @@
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(110deg, transparent 32%, rgba(231, 124, 116, 0.12) 50%, transparent 68%);
+  background: linear-gradient(110deg, transparent 32%, rgba(240, 124, 107, 0.12) 50%, transparent 68%);
   background-size: 220% 100%;
   animation: rvShimmer 4.2s linear infinite;
   pointer-events: none;
@@ -1210,7 +1210,7 @@
 
 .app[data-tab="review"] .rv-next-mission__title {
   margin-top: 4px;
-  color: #8ddcf6;
+  color: #88d7fb;
   font-family: var(--f-display);
   font-size: 19px;
   font-weight: 700;
@@ -1247,8 +1247,8 @@
 }
 
 .app[data-tab="review"] .rv-jump .plaque:not(:disabled) {
-  border-color: rgba(139, 210, 236, 0.35);
-  color: #9fd9ef;
+  border-color: rgba(132, 208, 243, 0.35);
+  color: #99d8f5;
 }
 
 /* boss mission card */
@@ -1256,15 +1256,15 @@
 .app[data-tab="review"] .rv-mission.arcade-mission {
   margin-top: 0;
   padding: 12px;
-  border: 1px solid rgba(173, 114, 234, 0.48);
+  border: 1px solid rgba(170, 111, 237, 0.48);
   border-radius: 0;
   background:
-    radial-gradient(180px 100px at 0% 0%, rgba(141, 220, 246, 0.18), transparent 70%),
-    linear-gradient(180deg, rgba(34, 35, 38, 0.75), rgba(9, 24, 29, 0.94));
+    radial-gradient(180px 100px at 0% 0%, rgba(136, 215, 251, 0.18), transparent 70%),
+    linear-gradient(180deg, rgba(27, 20, 38, 0.75), rgba(16, 12, 23, 0.94));
   box-shadow:
-    inset 0 0 0 1px rgba(141, 220, 246, 0.12),
-    0 4px 0 rgba(7, 7, 7, 0.9),
-    0 0 24px rgba(173, 114, 234, 0.14);
+    inset 0 0 0 1px rgba(136, 215, 251, 0.12),
+    0 4px 0 rgba(11, 8, 16, 0.9),
+    0 0 24px rgba(170, 111, 237, 0.14);
   animation: rvGlow 3.4s ease-in-out infinite;
 }
 
@@ -1280,10 +1280,10 @@
 }
 
 .app[data-tab="review"] .rv-mission .arcade-mission__title {
-  color: #8ddcf6;
+  color: #88d7fb;
   font-size: 22px;
   line-height: 1.05;
-  text-shadow: 0 0 18px rgba(141, 220, 246, 0.25);
+  text-shadow: 0 0 18px rgba(136, 215, 251, 0.25);
 }
 
 .app[data-tab="review"] .rv-mission .arcade-mission__glyph {
@@ -1291,7 +1291,7 @@
   height: 44px;
   flex: 0 0 44px;
   border-radius: 0;
-  border-color: rgba(141, 220, 246, 0.55);
+  border-color: rgba(136, 215, 251, 0.55);
   font-size: 24px;
 }
 
@@ -1309,15 +1309,15 @@
 .app[data-tab="review"] .rv-mission__pips span {
   flex: 1;
   height: 7px;
-  border: 1px solid rgba(139, 210, 236, 0.25);
+  border: 1px solid rgba(132, 208, 243, 0.25);
   border-radius: 0;
-  background: rgba(231, 124, 116, 0.07);
+  background: rgba(240, 124, 107, 0.07);
 }
 
 .app[data-tab="review"] .rv-mission__pips span.is-on {
-  border-color: #9fd9ef;
+  border-color: #99d8f5;
   background: linear-gradient(90deg, var(--arc-cyan), var(--arc-gold));
-  box-shadow: 0 0 10px rgba(139, 210, 236, 0.5);
+  box-shadow: 0 0 10px rgba(132, 208, 243, 0.5);
 }
 
 .app[data-tab="review"] .rv-mission .arcade-mission__sub {
@@ -1326,7 +1326,7 @@
   align-items: center;
   gap: 6px;
   margin-top: 9px;
-  color: #b1e1f1;
+  color: #a3dbf5;
   font-size: 11px;
 }
 
@@ -1344,15 +1344,15 @@
   gap: 10px;
   margin-bottom: 0;
   padding: 12px;
-  border: 1px solid rgba(172, 176, 179, 0.34);
+  border: 1px solid rgba(188, 179, 163, 0.34);
   border-left: 3px solid var(--card-accent, var(--ink-faint));
   border-radius: 0;
   background:
-    linear-gradient(135deg, color-mix(in srgb, var(--card-accent, #acb0b3) 14%, rgba(14, 39, 49, 0.96)), rgba(7, 20, 26, 0.97) 68%);
+    linear-gradient(135deg, color-mix(in srgb, var(--card-accent, #bcb3a3) 14%, rgba(25, 19, 35, 0.96)), rgba(15, 11, 22, 0.97) 68%);
   box-shadow:
-    inset 0 1px 0 rgba(231, 124, 116, 0.05),
-    0 4px 0 rgba(7, 7, 7, 0.9),
-    0 12px 26px rgba(0, 0, 0, 0.26);
+    inset 0 1px 0 rgba(240, 124, 107, 0.05),
+    0 4px 0 rgba(11, 8, 16, 0.9),
+    0 12px 26px rgba(4, 3, 6, 0.26);
 }
 
 .app[data-tab="review"] .rv-move-card.move-card::before {
@@ -1367,7 +1367,7 @@
 }
 
 .app[data-tab="review"] .rv-move-card__ply {
-  color: #a9acaf;
+  color: #b9b09f;
   font-family: var(--f-mono);
   font-size: 8px;
   letter-spacing: 0.08em;
@@ -1387,18 +1387,18 @@
 
 .app[data-tab="review"] .rv-move-card .move-card__sub {
   margin-top: 4px;
-  color: #a9acaf;
+  color: #b9b09f;
   font-size: 8.5px;
 }
 
 .app[data-tab="review"] .rv-move-card .move-card__note {
-  color: #d9dde0;
+  color: #e2ded7;
   font-size: 12px;
   line-height: 1.52;
 }
 
 .app[data-tab="review"] .rv-move-card .move-card__why {
-  color: #bd95e4;
+  color: #b98dec;
 }
 
 .app[data-tab="review"] .rv-move-card .move-compare {
@@ -1406,26 +1406,26 @@
   flex-direction: column;
   gap: 5px;
   padding: 8px;
-  border: 1px solid rgba(172, 176, 179, 0.26);
+  border: 1px solid rgba(188, 179, 163, 0.26);
   border-radius: 0;
-  background: rgba(5, 15, 19, 0.72);
+  background: rgba(13, 10, 19, 0.72);
 }
 
 .app[data-tab="review"] .rv-move-card .move-compare__row {
   grid-template-columns: 48px minmax(0, 1fr) auto;
   padding: 4px 6px;
   border-radius: 0;
-  background: rgba(231, 124, 116, 0.03);
+  background: rgba(240, 124, 107, 0.03);
 }
 
 .app[data-tab="review"] .rv-move-card .move-compare__k {
-  color: #9da1a5;
+  color: #b0a592;
   font-size: 7.5px;
   letter-spacing: 0.08em;
 }
 
 .app[data-tab="review"] .rv-move-card .move-compare__v {
-  color: #e77c74;
+  color: #f07c6b;
   font-size: 11px;
   font-weight: 600;
 }
@@ -1433,7 +1433,7 @@
 .app[data-tab="review"] .rv-move-card .move-compare__tag.is-good {
   padding: 2px 5px;
   border-radius: 0;
-  background: rgba(139, 210, 236, 0.14);
+  background: rgba(132, 208, 243, 0.14);
   color: var(--arc-cyan);
   font-size: 7.5px;
   font-weight: 700;
@@ -1441,10 +1441,10 @@
 
 .app[data-tab="review"] .rv-move-card .motif-chip {
   padding: 3px 8px;
-  border: 1px solid rgba(139, 210, 236, 0.32);
+  border: 1px solid rgba(132, 208, 243, 0.32);
   border-radius: 0;
-  background: rgba(139, 210, 236, 0.07);
-  color: #9edaf0;
+  background: rgba(132, 208, 243, 0.07);
+  color: #98d8f6;
   font-family: var(--f-mono);
   font-size: 8.5px;
 }
@@ -1467,17 +1467,17 @@
   flex-direction: column;
   gap: 3px;
   padding: 7px 8px;
-  border: 1px solid rgba(172, 176, 179, 0.22);
+  border: 1px solid rgba(188, 179, 163, 0.22);
   border-radius: 0;
-  background: rgba(172, 176, 179, 0.07);
+  background: rgba(188, 179, 163, 0.07);
 }
 
 .app[data-tab="review"] .rv-move-card .move-card__specs--primary .spec:first-child {
-  border-top: 1px solid rgba(172, 176, 179, 0.22);
+  border-top: 1px solid rgba(188, 179, 163, 0.22);
 }
 
 .app[data-tab="review"] .rv-move-card .move-card__specs--primary .spec__k {
-  color: #9da1a5;
+  color: #b0a592;
   font-family: var(--f-mono);
   font-size: 7.5px;
   letter-spacing: 0.05em;
@@ -1489,7 +1489,7 @@
 }
 
 .app[data-tab="review"] .rv-move-card .move-card__specs--primary .spec__v {
-  color: #8ddcf6;
+  color: #88d7fb;
   font-family: var(--f-mono);
   font-size: 12px;
   font-weight: 700;
@@ -1497,11 +1497,11 @@
 
 .app[data-tab="review"] .rv-move-card .move-card__kpis-more {
   padding-top: 8px;
-  border-top: 1px solid rgba(172, 176, 179, 0.2);
+  border-top: 1px solid rgba(188, 179, 163, 0.2);
 }
 
 .app[data-tab="review"] .rv-move-card .move-card__kpis-toggle {
-  color: #a9acaf;
+  color: #b9b09f;
   font-size: 8.5px;
 }
 
@@ -1519,15 +1519,15 @@
 .app[data-tab="review"] .rv-retry-box {
   gap: 9px;
   padding: 10px;
-  border: 1px solid rgba(141, 220, 246, 0.42);
+  border: 1px solid rgba(136, 215, 251, 0.42);
   border-radius: 0;
-  background: linear-gradient(180deg, rgba(141, 220, 246, 0.1), rgba(173, 114, 234, 0.07));
+  background: linear-gradient(180deg, rgba(136, 215, 251, 0.1), rgba(170, 111, 237, 0.07));
 }
 
 .app[data-tab="review"] .rv-retry-box.is-solved {
-  border-color: rgba(139, 210, 236, 0.55);
-  background: linear-gradient(180deg, rgba(139, 210, 236, 0.12), rgba(139, 210, 236, 0.04));
-  box-shadow: 0 0 20px rgba(139, 210, 236, 0.16);
+  border-color: rgba(132, 208, 243, 0.55);
+  background: linear-gradient(180deg, rgba(132, 208, 243, 0.12), rgba(132, 208, 243, 0.04));
+  box-shadow: 0 0 20px rgba(132, 208, 243, 0.16);
 }
 
 .app[data-tab="review"] .rv-retry-box__head {
@@ -1545,15 +1545,15 @@
 .app[data-tab="review"] .rv-retry-box .retry-box__feedback {
   margin: 0;
   padding: 8px 9px;
-  border: 1px solid rgba(172, 176, 179, 0.28);
+  border: 1px solid rgba(188, 179, 163, 0.28);
   border-radius: 0;
-  background: rgba(5, 15, 19, 0.75);
+  background: rgba(13, 10, 19, 0.75);
   font-size: 11.5px;
   line-height: 1.45;
 }
 
 .app[data-tab="review"] .rv-retry-box .retry-box__feedback.is-good {
-  border-color: rgba(139, 210, 236, 0.45);
+  border-color: rgba(132, 208, 243, 0.45);
   color: var(--arc-cyan);
 }
 
@@ -1562,7 +1562,7 @@
 }
 
 .app[data-tab="review"] .rv-retry-box .retry-box__feedback.is-bad {
-  color: #ad72ea;
+  color: #aa6fed;
 }
 
 .app[data-tab="review"] .rv-move-card .move-card__actions {
@@ -1585,10 +1585,10 @@
 
 .app[data-tab="review"] .rv-move-card .move-card__hint {
   padding: 6px 8px;
-  border: 1px dashed rgba(139, 210, 236, 0.28);
+  border: 1px dashed rgba(132, 208, 243, 0.28);
   border-radius: 0;
-  background: rgba(139, 210, 236, 0.05);
-  color: #9edaef;
+  background: rgba(132, 208, 243, 0.05);
+  color: #98d8f5;
   font-size: 8.5px;
 }
 
@@ -1597,9 +1597,9 @@
 .app[data-tab="review"] .rv-keymoments {
   margin-top: 0;
   padding: 12px;
-  border: 1px solid rgba(172, 176, 179, 0.28);
+  border: 1px solid rgba(188, 179, 163, 0.28);
   border-radius: 0;
-  background: linear-gradient(180deg, rgba(13, 36, 45, 0.9), rgba(11, 12, 12, 0.94));
+  background: linear-gradient(180deg, rgba(24, 18, 34, 0.9), rgba(13, 10, 19, 0.94));
 }
 
 .app[data-tab="review"] .rv-keymoments .key-moments__head {
@@ -1614,10 +1614,10 @@
   gap: 7px;
   min-height: 34px;
   padding: 7px 10px;
-  border: 1px solid color-mix(in srgb, var(--moment-color, #acb0b3) 38%, rgba(172, 176, 179, 0.3));
+  border: 1px solid color-mix(in srgb, var(--moment-color, #bcb3a3) 38%, rgba(188, 179, 163, 0.3));
   border-radius: 0;
-  background: rgba(7, 18, 22, 0.8);
-  color: #b1e1f1;
+  background: rgba(14, 11, 21, 0.8);
+  color: #a3dbf5;
   font-family: var(--f-sans);
   font-size: 10px;
   font-weight: 500;
@@ -1627,18 +1627,18 @@
 .app[data-tab="review"] .rv-keymoments .key-moment-chip:hover {
   transform: translateY(-2px);
   border-color: var(--moment-color, var(--arc-cyan));
-  background: rgba(231, 124, 116, 0.05);
+  background: rgba(240, 124, 107, 0.05);
   box-shadow: 0 0 14px color-mix(in srgb, var(--moment-color, var(--arc-cyan)) 32%, transparent);
 }
 
 .app[data-tab="review"] .rv-keymoments .key-moment-chip__label {
-  color: #bd95e4;
+  color: #b98dec;
 }
 
 /* moves list */
 
 .app[data-tab="review"] .rv-moves.move-list-disclosure {
-  border-top: 1px solid rgba(172, 176, 179, 0.24);
+  border-top: 1px solid rgba(188, 179, 163, 0.24);
   padding-top: 2px;
 }
 
@@ -1662,21 +1662,21 @@
   gap: 3px;
   max-height: 360px;
   padding: 5px;
-  border: 1px solid rgba(172, 176, 179, 0.26);
+  border: 1px solid rgba(188, 179, 163, 0.26);
   border-radius: 0;
-  background: rgba(5, 15, 19, 0.72);
+  background: rgba(13, 10, 19, 0.72);
   scrollbar-width: thin;
-  scrollbar-color: rgba(172, 176, 179, 0.5) transparent;
+  scrollbar-color: rgba(188, 179, 163, 0.5) transparent;
 }
 
 .app[data-tab="review"] .rv-moves .move-pair {
   border-bottom: 0;
   border-radius: 0;
-  background: rgba(231, 124, 116, 0.018);
+  background: rgba(240, 124, 107, 0.018);
 }
 
 .app[data-tab="review"] .rv-moves .move-pair__num {
-  color: #909499;
+  color: #9f968a;
   font-family: var(--f-mono);
   font-size: 9px;
 }
@@ -1689,57 +1689,57 @@
 }
 
 .app[data-tab="review"] .rv-moves .move-cell:hover {
-  background: rgba(139, 210, 236, 0.1);
+  background: rgba(132, 208, 243, 0.1);
   border-left-color: transparent;
 }
 
 .app[data-tab="review"] .rv-moves .move-cell__san {
-  color: #eeeff0;
+  color: #f2f0ec;
   font-size: 12px;
   font-weight: 600;
 }
 
 .app[data-tab="review"] .rv-moves .move-cell.is-active {
-  background: linear-gradient(90deg, rgba(139, 210, 236, 0.24), rgba(172, 176, 179, 0.2));
-  box-shadow: inset 0 0 0 1px rgba(139, 210, 236, 0.55);
+  background: linear-gradient(90deg, rgba(132, 208, 243, 0.24), rgba(188, 179, 163, 0.2));
+  box-shadow: inset 0 0 0 1px rgba(132, 208, 243, 0.55);
 }
 
 .app[data-tab="review"] .rv-moves .move-cell.is-active .move-cell__san {
-  color: #e77c74;
+  color: #f07c6b;
 }
 
 /* shortcuts modal */
 
 .app[data-tab="review"] .shortcut-overlay {
-  background: rgba(3, 8, 10, 0.72);
+  background: rgba(11, 8, 15, 0.72);
   backdrop-filter: blur(6px);
 }
 
 .app[data-tab="review"] .shortcut-sheet {
-  border: 1px solid rgba(172, 176, 179, 0.45);
+  border: 1px solid rgba(188, 179, 163, 0.45);
   border-top: 2px solid var(--arc-cyan);
   border-radius: 0;
-  background: linear-gradient(180deg, rgba(15, 41, 52, 0.98), rgba(11, 12, 12, 0.99));
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6), 0 0 36px rgba(139, 210, 236, 0.12);
+  background: linear-gradient(180deg, rgba(26, 20, 37, 0.98), rgba(13, 10, 19, 0.99));
+  box-shadow: 0 24px 60px rgba(4, 3, 6, 0.6), 0 0 36px rgba(132, 208, 243, 0.12);
 }
 
 .app[data-tab="review"] .shortcut-close {
   border-radius: 0;
-  border-color: rgba(172, 176, 179, 0.4);
-  color: #b1e1f1;
+  border-color: rgba(188, 179, 163, 0.4);
+  color: #a3dbf5;
 }
 
 .app[data-tab="review"] .shortcut-list li {
-  border-bottom-color: rgba(172, 176, 179, 0.18);
-  color: #d9dde0;
+  border-bottom-color: rgba(188, 179, 163, 0.18);
+  color: #e2ded7;
 }
 
 .app[data-tab="review"] .kbd {
-  border: 1px solid rgba(172, 176, 179, 0.45);
+  border: 1px solid rgba(188, 179, 163, 0.45);
   border-radius: 0;
-  background: rgba(5, 15, 19, 0.9);
+  background: rgba(13, 10, 19, 0.9);
   color: var(--arc-cyan);
-  box-shadow: inset 0 -2px 0 rgba(3, 9, 12, 0.8);
+  box-shadow: inset 0 -2px 0 rgba(11, 8, 16, 0.8);
 }
 
 /* ---------- responsive ---------- */

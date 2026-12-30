@@ -26,48 +26,48 @@
   color-scheme: dark;
 
   /* paper & ink */
-  --paper: #000000;
-  --paper-raised: #0d0d0e;
-  --ink-surface: #000000;
-  --ink: #e3e6e8;
-  --ink-dim: #cbd0d3;
-  --ink-muted: #92969b;
-  --ink-faint: #5f6367;
+  --paper: #0b0814;
+  --paper-raised: #151022;
+  --ink-surface: #0b0814;
+  --ink: #f7f2e8;
+  --ink-dim: #ded6ec;
+  --ink-muted: #aea4c6;
+  --ink-faint: #7c7394;
 
   /* veins & fields */
-  --vein: #222325;
-  --vein-soft: #18191a;
-  --vein-strong: #2b2c30;
-  --tint: #0a0a0b;
-  --tint-strong: #111213;
-  --field: #0d0d0e;
+  --vein: rgba(255, 255, 255, 0.10);
+  --vein-soft: rgba(255, 255, 255, 0.055);
+  --vein-strong: rgba(255, 255, 255, 0.18);
+  --tint: #0f0b1b;
+  --tint-strong: #181129;
+  --field: #151022;
 
   /* mineral signals */
-  --sun: #1d91bc;
-  --jade: #1d91bc;
-  --jasper: #ad72ea;
-  --lapis: #98cde1;
-  --amber: #85d8f4;
+  --sun: #ffd166;
+  --jade: #5cc8ff;
+  --jasper: #ff6b57;
+  --lapis: #b68cff;
+  --amber: #5ff0c0;
 
   /* move verdicts */
-  --brilliant: #48b8e1;
-  --great: #98cde1;
-  --best: #1d91bc;
-  --excellent: #6cc6e7;
-  --good: #98cde1;
-  --tricky: #bdc0c2;
-  --inaccuracy: #85d8f4;
-  --mistake: #83daf7;
-  --miss: #b87df4;
-  --blunder: #ad72ea;
-  --forced: #82878c;
-  --book: #79cce7;
+  --brilliant: #9fe4ff;
+  --great: #5cc8ff;
+  --best: #5ff0c0;
+  --excellent: #7fe7c2;
+  --good: #a9b8e8;
+  --tricky: #d7c7ff;
+  --inaccuracy: #ffd166;
+  --mistake: #ff9a5c;
+  --miss: #ff8080;
+  --blunder: #ff5c5c;
+  --forced: #857b99;
+  --book: #c7a6ff;
 
   /* board */
-  --sq-light: #c9d2d8;
-  --sq-dark: #3e4954;
-  --board-frame: #000000;
-  --board-tick: #e3e6e8;
+  --sq-light: #e7ddca;
+  --sq-dark: #4a405f;
+  --board-frame: #08060e;
+  --board-tick: #f7f2e8;
 
   /* type */
   --f-display: "Grenze Gotisch", "Geologica", Georgia, serif;
@@ -148,7 +148,7 @@ a {
 
 ::selection {
   background: var(--accent, var(--sun));
-  color: #000000;
+  color: #040306;
 }
 
 :focus-visible {
@@ -237,7 +237,7 @@ a {
 
 .plaque {
   --p-fill: var(--ink);
-  --p-ink: #000000;
+  --p-ink: #040306;
   --p-edge: transparent;
   --p-inset: 0px;
   position: relative;
@@ -301,7 +301,7 @@ a {
 
 .plaque--sun {
   --p-fill: var(--sun);
-  --p-ink: #000000;
+  --p-ink: #040306;
 }
 
 .plaque--sm {
@@ -329,8 +329,8 @@ a {
 }
 
 .plaque--sun:hover:not(:disabled) {
-  --p-fill: color-mix(in srgb, var(--sun) 86%, #e77c74);
-  --p-groove: rgba(0, 0, 0, 0.35);
+  --p-fill: color-mix(in srgb, var(--sun) 86%, #f07c6b);
+  --p-groove: rgba(4, 3, 6, 0.35);
 }
 
 .plaque:active:not(:disabled) {
@@ -448,7 +448,7 @@ a {
 
 .notice--error {
   border-color: color-mix(in srgb, var(--jasper) 55%, transparent);
-  color: color-mix(in srgb, var(--jasper) 82%, #e77c74);
+  color: color-mix(in srgb, var(--jasper) 82%, #f07c6b);
 }
 
 .notice--error::before {

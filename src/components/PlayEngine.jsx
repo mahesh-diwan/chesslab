@@ -373,12 +373,12 @@ export default function PlayEngine({ engine, onGameEnd, onGameEvent, gamificatio
 
   if (lastMove) {
     for (const square of [lastMove.from, lastMove.to]) {
-      addSquareStyle(square, { backgroundColor: "rgba(68, 207, 255, 0.24)" });
+      addSquareStyle(square, { backgroundColor: "rgba(92, 200, 255, 0.24)" });
     }
   }
   if (selectedSquare) {
     addSquareStyle(selectedSquare, {
-      backgroundColor: "rgba(168, 106, 244, 0.30)",
+      backgroundColor: "rgba(182, 140, 255, 0.30)",
       boxShadow: "inset 0 0 0 3px var(--jade)",
     });
     let legal = [];
@@ -393,12 +393,12 @@ export default function PlayEngine({ engine, onGameEnd, onGameEvent, gamificatio
       seen.add(move.to);
       if (game.get(move.to)) {
         addSquareStyle(move.to, {
-          boxShadow: "inset 0 0 0 4px rgba(68, 207, 255, 0.72)",
+          boxShadow: "inset 0 0 0 4px rgba(92, 200, 255, 0.72)",
         });
       } else {
         addSquareStyle(move.to, {
           backgroundImage:
-            "radial-gradient(circle at center, rgba(68, 207, 255, 0.85) 0 15%, transparent 17%)",
+            "radial-gradient(circle at center, rgba(92, 200, 255, 0.85) 0 15%, transparent 17%)",
         });
       }
     }

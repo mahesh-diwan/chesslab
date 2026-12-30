@@ -81,4 +81,45 @@ describe("gamification", () => {
     const n = normalizeGamificationState(saved, d);
     expect(n.streakDays).toBe(4);
   });
+
+  it("completes the daily circuit after review, three tactics, and an arena game", () => {
+    const d = new Date("2026-01-02T10:00:00Z");
+    let s = defaultGamificationState(d);
+    s = applyGamificationEvent(s, "game_analyzed", d).state;
+    expect(s.daily.reviewed).toBe(true);
+    expect(s.daily.tactics).toBe(0);
+
+    s = applyGamificationEvent(s, "puzzle_correct", d).state;
+    s = applyGamificationEvent(s, "puzzle_correct", d).state;
+    s = applyGamificationEvent(s, "mistake_retry_correct", d).state;
+    expect(s.daily.tactics).toBe(3);
+    expect(s.daily.circuitClaimed).toBe(false);
+
+    const done = applyGamificationEvent(s, "game_completed", d);
+    expect(done.state.daily.arena).toBe(true);
+    expect(done.state.daily.circuitClaimed).toBe(true);
+    expect(done.reward.circuitCompleted).toBe(true);
+    expect(done.reward.circuitXp).toBe(40);
+    // 15 + 10 + 10 + 20 + 50 quest + 10 arena + 40 circuit
+    expect(done.state.xp).toBe(155);
+    expect(done.state.stats.circuitsCleared).toBe(1);
+
+    const again = applyGamificationEvent(done.state, "puzzle_correct", d);
+    expect(again.state.daily.circuitClaimed).toBe(true);
+    expect(again.reward.circuitXp).toBe(0);
+  });
+
+  it("resets the daily circuit on a new day", () => {
+    const d1 = new Date("2026-01-02T10:00:00Z");
+    const d2 = new Date("2026-01-03T10:00:00Z");
+    let s = defaultGamificationState(d1);
+    s = applyGamificationEvent(s, "game_analyzed", d1).state;
+    s = applyGamificationEvent(s, "puzzle_correct", d1).state;
+    expect(s.daily.reviewed).toBe(true);
+    const next = applyGamificationEvent(s, "game_analyzed", d2).state;
+    expect(next.daily.reviewed).toBe(true);
+    expect(next.daily.day).toBe("2026-01-03");
+    expect(next.daily.tactics).toBe(0);
+    expect(next.daily.circuitClaimed).toBe(false);
+  });
 });
