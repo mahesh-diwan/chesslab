@@ -482,19 +482,21 @@ export default function GameReview({
   const reasonText = activeMove ? explainReason(activeMove.reason, activeMove) : "";
 
   /* ---- navigation ---- */
+  function playPlySound(ply) {
+    if (!hasAnalysis || ply <= 0) return;
+    const move = analysis[ply - 1];
+    if (!move) return;
+    try {
+      const g = new Chess(move.fenBefore);
+      const m = g.move(move.san);
+      if (m) playMoveSound(m, { check: g.inCheck(), mate: g.isCheckmate() });
+    } catch {}
+  }
+
   function goTo(ply) {
     if (!hasAnalysis) return;
     const next = Math.min(Math.max(ply, 0), total);
-    if (next > 0 && next !== safePly) {
-      const move = analysis[next - 1];
-      if (move) {
-        try {
-          const g = new Chess(move.fenBefore);
-          const m = g.move(move.san);
-          if (m) playMoveSound(m, { check: g.inCheck(), mate: g.isCheckmate() });
-        } catch {}
-      }
-    }
+    if (next !== safePly) playPlySound(next);
     setPlaying(false);
     setRetry(null);
     setExplore((e) => (e.on ? { ...e, fen: null, sans: [] } : e));
@@ -570,24 +572,16 @@ export default function GameReview({
       if (showShortcuts) return;
       if (event.key === "ArrowLeft") {
         event.preventDefault();
-        setPlaying(false);
-        setRetry(null);
-        setCurrentPly((p) => Math.max(0, Math.min(p, total) - 1));
+        goTo(safePly - 1);
       } else if (event.key === "ArrowRight") {
         event.preventDefault();
-        setPlaying(false);
-        setRetry(null);
-        setCurrentPly((p) => Math.min(total, Math.min(p, total) + 1));
+        goTo(safePly + 1);
       } else if (event.key === "Home") {
         event.preventDefault();
-        setPlaying(false);
-        setRetry(null);
-        setCurrentPly(0);
+        goTo(0);
       } else if (event.key === "End") {
         event.preventDefault();
-        setPlaying(false);
-        setRetry(null);
-        setCurrentPly(total);
+        goTo(total);
       } else if (event.key === " " && tag !== "BUTTON") {
         event.preventDefault();
         togglePlay();
@@ -612,10 +606,12 @@ export default function GameReview({
       return;
     }
     const id = setTimeout(() => {
-      setCurrentPly((p) => Math.min(total, Math.min(p, total) + 1));
+      const next = Math.min(total, safePly + 1);
+      playPlySound(next);
+      setCurrentPly(next);
     }, settings.autoplayDelayMs ?? 850);
     return () => clearTimeout(id);
-  }, [playing, hasAnalysis, safePly, total, settings.autoplayDelayMs]);
+  }, [playing, hasAnalysis, safePly, total, settings.autoplayDelayMs, analysis]);
 
   /* Live analysis clock. */
   useEffect(() => {
@@ -981,6 +977,7 @@ export default function GameReview({
     const bestTo = best?.slice(2, 4);
     if (sourceSquare === bestFrom && targetSquare === bestTo) {
       onGameEvent?.("mistake_retry_correct");
+      playMoveSound(move, { check: chess.inCheck(), mate: chess.isCheckmate() });
       playUiSound("success");
       setRetry({
         fen: chess.fen(),
@@ -992,6 +989,7 @@ export default function GameReview({
       });
       return true;
     }
+    playUiSound("error");
     const sameAsPlayed =
       sourceSquare === activeMove.from && targetSquare === activeMove.to;
     setRetry((r) => ({

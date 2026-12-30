@@ -355,6 +355,7 @@ function MistakeDeck({ onGoReview, onGameEvent, gamification = null }) {
       setSolutionSquare({ from: bestFrom, to: bestTo });
       const result = hadWrong ? "missed" : "solved";
       setSessionStreak((s) => (hadWrong ? 0 : s + 1));
+      playMoveSound(move, { check: chess.inCheck(), mate: chess.isCheckmate() });
       playUiSound("success");
       if (!hadWrong) onGameEvent?.("puzzle_correct");
       else onGameEvent?.("mistake_retry_correct");
@@ -848,12 +849,15 @@ function SpotBlunder({ engine, onGoReview, onGameEvent, gamification = null }) {
       : move.from + move.to === String(target).slice(0, 4);
 
     if (isMatch) {
+      playMoveSound(move, { check: chess.inCheck(), mate: chess.isCheckmate() });
+      playUiSound("success");
       setPunishFen(chess.fen());
       setPunishSolved(true);
       setPunishFeedback({ kind: "good", text: "Solved. That was the punish." });
       return true;
     }
 
+    playUiSound("error");
     setPunishFeedback({ kind: "near", text: "Legal, but not the punish. Try again." });
     return false;
   }
