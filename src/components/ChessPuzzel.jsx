@@ -497,12 +497,18 @@ function MistakeDeck({ onGoReview, onGameEvent, gamification = null }) {
           </p>
         </div>
 
-        <div className="arcade-mission">
-          <span className="arcade-mission__k">BOSS MISTAKE</span>
-          <p className="arcade-mission__title">{card ? `Fix ${card.playedSan || "this move"}` : "No boss loaded"}</p>
+        <div className="arcade-mission arcade-mission--boss">
+          <div className="arcade-mission__head">
+            <span className="arcade-mission__glyph" aria-hidden="true">👾</span>
+            <div>
+              <span className="arcade-mission__k">BOSS MISTAKE</span>
+              <p className="arcade-mission__title">{card ? `Fix ${card.playedSan || "this move"}` : "No boss loaded"}</p>
+            </div>
+          </div>
           <p className="arcade-mission__sub">
             Daily quest: {gamification?.quest?.progress ?? 0}/{gamification?.quest?.target ?? 3} fixed
             <span className="arcade-reward">+10 XP</span>
+            {sessionStreak > 1 ? <span className="arcade-combo">COMBO ×{sessionStreak}</span> : null}
           </p>
         </div>
 
@@ -889,12 +895,18 @@ function SpotBlunder({ engine, onGoReview, onGameEvent, gamification = null }) {
           </p>
         </div>
 
-        <div className="arcade-mission">
-          <span className="arcade-mission__k">BOSS CHECK</span>
-          <p className="arcade-mission__title">{item?.kind === "blunder" ? "Punish the blunder" : "Spot the trap"}</p>
+        <div className="arcade-mission arcade-mission--boss">
+          <div className="arcade-mission__head">
+            <span className="arcade-mission__glyph" aria-hidden="true">🎯</span>
+            <div>
+              <span className="arcade-mission__k">BOSS CHECK</span>
+              <p className="arcade-mission__title">{item?.kind === "blunder" ? "Punish the blunder" : "Spot the trap"}</p>
+            </div>
+          </div>
           <p className="arcade-mission__sub">
             Daily quest: {gamification?.quest?.progress ?? 0}/{gamification?.quest?.target ?? 3}
             <span className="arcade-reward">+10 XP</span>
+            {sessionStreak > 1 ? <span className="arcade-combo">COMBO ×{sessionStreak}</span> : null}
           </p>
         </div>
 

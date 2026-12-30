@@ -3,6 +3,7 @@ import {
   applyGamificationEvent,
   defaultGamificationState,
   levelForXp,
+  rankForLevel,
 } from "./gamification.js";
 
 describe("gamification", () => {
@@ -10,6 +11,12 @@ describe("gamification", () => {
     expect(levelForXp(0)).toBe(1);
     expect(levelForXp(199)).toBe(1);
     expect(levelForXp(200)).toBe(2);
+  });
+
+  it("maps level to chess rank", () => {
+    expect(rankForLevel(1).title).toBe("Pawn");
+    expect(rankForLevel(5).title).toBe("Bishop");
+    expect(rankForLevel(15).title).toBe("King");
   });
 
   it("awards xp for puzzle correct and tracks quest", () => {

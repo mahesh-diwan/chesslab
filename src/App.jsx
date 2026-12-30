@@ -5,7 +5,7 @@ import PlayEngine from "./components/PlayEngine";
 import Lab from "./components/Lab";
 import { BrandMark, IconLab, IconPlay, IconPuzzles, IconReview } from "./components/RailIcons";
 import { createEngineClient } from "./engine/stockfish";
-import { applyGamificationEvent, defaultGamificationState, xpIntoLevel, XP_PER_LEVEL } from "./services/gamification";
+import { applyGamificationEvent, defaultGamificationState, rankForLevel, xpIntoLevel, XP_PER_LEVEL } from "./services/gamification";
 import { loadGamification, saveGamification } from "./services/storage";
 import "./App.css";
 
@@ -127,7 +127,7 @@ export default function App() {
         const at = Date.now();
         const payload = { ...reward, at };
         setLastReward(payload);
-        setTimeout(() => setLastReward((r) => (r && r.at === at ? null : r)), 1800);
+        setTimeout(() => setLastReward((r) => (r && r.at === at ? null : r)), 2600);
       }
       return state;
     });
@@ -188,33 +188,66 @@ export default function App() {
           </div>
         </header>
 
-        <div className="hud shell" aria-label="Player progress">
-          <div className="hud-card hud-card--level">
-            <span className="hud-k">LVL</span>
-            <strong className="hud-v">{gamification.level}</strong>
-            <span className="hud-sub">{xpIntoLevel(gamification.xp)}/{XP_PER_LEVEL} XP</span>
-          </div>
-          <div className="hud-card hud-card--xp">
-            <span className="hud-k">XP</span>
-            <strong className="hud-v">{gamification.xp}</strong>
-            <div className="hud-bar" aria-hidden="true">
-              <span style={{ width: `${(xpIntoLevel(gamification.xp) / XP_PER_LEVEL) * 100}%` }} />
+        <div className="arcade-hud shell" aria-label="Player progress">
+          <div className="arcade-player">
+            <div
+              className="arcade-avatar"
+              aria-hidden="true"
+              style={{ "--rank-tint": rankForLevel(gamification.level).tint }}
+            >
+              <span className="arcade-avatar__glyph">{rankForLevel(gamification.level).icon}</span>
+              <span className="arcade-avatar__lvl">{gamification.level}</span>
+            </div>
+            <div className="arcade-player__body">
+              <span className="arcade-player__rank">
+                {rankForLevel(gamification.level).title}
+                <span className="arcade-player__sep">·</span>
+                LVL {gamification.level}
+              </span>
+              <div className="arcade-xp">
+                <div className="arcade-xp__bar" aria-hidden="true">
+                  <span style={{ width: `${(xpIntoLevel(gamification.xp) / XP_PER_LEVEL) * 100}%` }} />
+                </div>
+                <span className="arcade-xp__label">
+                  {xpIntoLevel(gamification.xp)}/{XP_PER_LEVEL} XP
+                </span>
+              </div>
             </div>
           </div>
-          <div className="hud-card hud-card--streak">
-            <span className="hud-k">STREAK</span>
-            <strong className="hud-v">{gamification.streakDays}<span className="hud-unit">d</span></strong>
-            <span className="hud-sub">daily training</span>
-          </div>
-          <div className="hud-card hud-card--quest">
-            <span className="hud-k">DAILY QUEST</span>
-            <strong className="hud-v hud-v--quest">{gamification.quest.label}</strong>
-            <div className="hud-bar hud-bar--quest" aria-hidden="true">
-              <span style={{ width: `${(gamification.quest.progress / gamification.quest.target) * 100}%` }} />
+
+          <div className="arcade-streak" title="Daily training streak">
+            <span className="arcade-streak__flame" aria-hidden="true">🔥</span>
+            <div>
+              <strong className="arcade-streak__num">{gamification.streakDays}</strong>
+              <span className="arcade-streak__label">day streak</span>
             </div>
-            <span className="hud-sub">{gamification.quest.progress}/{gamification.quest.target} {gamification.quest.claimed ? "· claimed +" + gamification.quest.rewardXp + "XP" : "· +" + gamification.quest.rewardXp + "XP"}</span>
           </div>
-          {lastReward ? <div className="hud-reward" role="status">+{lastReward.totalXp} XP</div> : null}
+
+          <div className="arcade-quest">
+            <div className="arcade-quest__top">
+              <span className="arcade-quest__k">DAILY QUEST</span>
+              <span className="arcade-quest__reward">+{gamification.quest.rewardXp} XP</span>
+            </div>
+            <p className="arcade-quest__label">{gamification.quest.label}</p>
+            <div className="arcade-pips" aria-hidden="true">
+              {Array.from({ length: gamification.quest.target }).map((_, i) => (
+                <span key={i} className={i < gamification.quest.progress ? "is-on" : ""} />
+              ))}
+            </div>
+            <span className="arcade-quest__sub">
+              {gamification.quest.claimed
+                ? "Quest complete!"
+                : `${gamification.quest.progress}/${gamification.quest.target} · keep going`}
+            </span>
+          </div>
+
+          {lastReward ? (
+            <div className="arcade-toast" role="status">
+              <span className="arcade-toast__xp">+{lastReward.totalXp} XP</span>
+              {lastReward.questCompleted ? <span className="arcade-toast__tag">QUEST CLEAR!</span> : null}
+              {lastReward.leveledUp ? <span className="arcade-toast__tag arcade-toast__tag--level">LEVEL UP!</span> : null}
+            </div>
+          ) : null}
         </div>
 
         <main id="top">

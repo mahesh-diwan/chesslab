@@ -1695,9 +1695,14 @@ export default function GameReview({
               </button>
             </div>
 
-            <div className="arcade-mission">
-              <span className="arcade-mission__k">MISSION</span>
-              <p className="arcade-mission__title">{mistakePlies.length > 0 ? `Defeat ${mistakePlies.length} mistake${mistakePlies.length === 1 ? "" : "s"}` : "Clean game"}</p>
+            <div className="arcade-mission arcade-mission--boss">
+              <div className="arcade-mission__head">
+                <span className="arcade-mission__glyph" aria-hidden="true">⚔️</span>
+                <div>
+                  <span className="arcade-mission__k">MISSION</span>
+                  <p className="arcade-mission__title">{mistakePlies.length > 0 ? `Defeat ${mistakePlies.length} mistake${mistakePlies.length === 1 ? "" : "s"}` : "Clean game"}</p>
+                </div>
+              </div>
               <p className="arcade-mission__sub">
                 Quest: {gamification?.quest?.progress ?? 0}/{gamification?.quest?.target ?? 3} fixed
                 <span className="arcade-reward">+15 XP review</span>

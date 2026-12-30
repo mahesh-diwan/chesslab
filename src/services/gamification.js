@@ -21,6 +21,16 @@ export function levelForXp(xp) {
   return Math.floor(Math.max(0, Number(xp) || 0) / XP_PER_LEVEL) + 1;
 }
 
+export function rankForLevel(level) {
+  const lv = Math.max(1, Number(level) || 1);
+  if (lv >= 15) return { title: "King", icon: "♚", tint: "#ffd36a" };
+  if (lv >= 9) return { title: "Queen", icon: "♛", tint: "#ff7ad9" };
+  if (lv >= 7) return { title: "Rook", icon: "♜", tint: "#8a6bff" };
+  if (lv >= 5) return { title: "Bishop", icon: "♝", tint: "#7dffcb" };
+  if (lv >= 3) return { title: "Knight", icon: "♞", tint: "#7dd3ff" };
+  return { title: "Pawn", icon: "♟", tint: "#cbb8ff" };
+}
+
 export function xpIntoLevel(xp) {
   const safe = Math.max(0, Number(xp) || 0);
   return safe % XP_PER_LEVEL;

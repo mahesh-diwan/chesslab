@@ -516,9 +516,14 @@ export default function PlayEngine({ engine, onGameEnd, onGameEvent, gamificatio
             </div>
           </div>
 
-          <div className="arcade-mission">
-            <span className="arcade-mission__k">ARENA</span>
-            <p className="arcade-mission__title">{gameOver ? "Battle complete" : "Face Stockfish"}</p>
+          <div className="arcade-mission arcade-mission--boss">
+            <div className="arcade-mission__head">
+              <span className="arcade-mission__glyph" aria-hidden="true">♞</span>
+              <div>
+                <span className="arcade-mission__k">ARENA</span>
+                <p className="arcade-mission__title">{gameOver ? "Battle complete" : "Face Stockfish"}</p>
+              </div>
+            </div>
             <p className="arcade-mission__sub">
               Win XP by finishing games. {gameOver ? <span className="arcade-reward">+10 XP</span> : <span className="arcade-reward">+10 XP on finish</span>}
             </p>
