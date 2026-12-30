@@ -2031,7 +2031,7 @@ a{color:var(--sun);}
 .difficulty-stepper__value strong{display:block;font-family:var(--f-display);font-size:1.5rem;color:var(--ink);line-height:1;}
 .difficulty-stepper__value span{display:block;margin-top:4px;font-family:var(--f-mono);font-size:10px;letter-spacing:.08em;color:var(--sun);text-transform:uppercase;}
 .transport__btn.is-active{color:var(--sun);border-color:color-mix(in srgb,var(--sun) 40%, transparent);background:color-mix(in srgb,var(--sun) 10%, transparent);}
-.board-wrap{position:relative;overflow:hidden;}
+.board-wrap{position:relative;overflow:visible;}
 .board-wrap > div{max-width:100%;}
 .board-wrap [data-piece]{touch-action:none;}
 

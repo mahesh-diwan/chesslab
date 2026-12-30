@@ -1385,11 +1385,28 @@ export default function GameReview({
                 </div>
                 <div className="board-wrap" style={{ position: "relative" }}>
                   <Chessboard options={boardOptions} />
-                  {settings.showClassOnBoard && activeMove && !retry && (
-                    <div style={{ position: "absolute", top: 8, right: 8, zIndex: 5, pointerEvents: "none" }}>
-                      <MoveBadge classification={activeMove.classification} size="sm" />
-                    </div>
-                  )}
+                  {settings.showClassOnBoard && activeMove && !retry && (() => {
+                    const sq = activeMove.to;
+                    const file = sq.charCodeAt(0) - 97;
+                    const rank = Number(sq[1]);
+                    const col = flipped ? 7 - file : file;
+                    const row = flipped ? rank - 1 : 8 - rank;
+                    return (
+                      <div
+                        style={{
+                          position: "absolute",
+                          left: `${(col + 0.82) * 12.5}%`,
+                          top: `${(row + 0.18) * 12.5}%`,
+                          transform: "translate(-50%, -50%)",
+                          zIndex: 5,
+                          pointerEvents: "none",
+                          filter: "drop-shadow(0 2px 6px rgba(0,0,0,.6))",
+                        }}
+                      >
+                        <MoveBadge classification={activeMove.classification} size="sm" />
+                      </div>
+                    );
+                  })()}
                 </div>
               </div>
             ) : (
