@@ -861,7 +861,7 @@
   position: absolute;
   inset: 0;
   width: 22px;
-  overflow: visible;
+  overflow: hidden;
   background: color-mix(in srgb, var(--jasper) 42%, #0a0a0a);
   border: 1px solid color-mix(in srgb, var(--accent, var(--ink)) 32%, var(--vein));
 }
@@ -892,7 +892,7 @@
   top: 50%;
   z-index: 4;
   transform: translateY(-50%);
-  padding: 1px 0;
+  padding: 2px 0;
   background: color-mix(in srgb, var(--paper-raised) 94%, transparent);
   border-top: 1px solid var(--vein-soft);
   border-bottom: 1px solid var(--vein-soft);
@@ -901,10 +901,11 @@
   font-size: 7px;
   font-weight: 700;
   line-height: 1;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.06em;
   text-align: center;
   white-space: nowrap;
   pointer-events: none;
+  overflow: hidden;
 }
 
 .player-strip {
