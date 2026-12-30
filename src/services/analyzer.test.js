@@ -89,7 +89,7 @@ function uciOf(move) {
  * Build a responder keyed by `${fen}|${multipv}|${pass}`. Per-move config:
  * { before, after, verifyBefore, verifyAfter }. Verify falls back to first pass.
  */
-function makePositionResponder(positions, configs, { verifyNodes = 600000 } = {}) {
+function makePositionResponder(positions, configs, { verifyNodes = 900000 } = {}) {
   const map = new Map();
   positions.forEach((position, i) => {
     const config = configs[i] ?? {};
@@ -113,9 +113,9 @@ function makePositionResponder(positions, configs, { verifyNodes = 600000 } = {}
       mate: null,
       ...(config.verifyAfter ?? {}),
     };
-    map.set(`${position.fenBefore}|2|first`, before);
+    map.set(`${position.fenBefore}|3|first`, before);
     map.set(`${position.fenAfter}|1|first`, after);
-    map.set(`${position.fenBefore}|2|verify`, verifyBefore);
+    map.set(`${position.fenBefore}|3|verify`, verifyBefore);
     map.set(`${position.fenAfter}|1|verify`, verifyAfter);
   });
   return ({ fen, go, multipv }) => {
@@ -137,7 +137,7 @@ describe("searchPosition / evaluatePosition", () => {
     expect(client.calls[0].commands).toEqual([
       "uci",
       "setoption name UCI_LimitStrength value false",
-      "setoption name MultiPV value 2",
+      "setoption name MultiPV value 3",
       `position fen ${BLACK_FEN}`,
       "go depth 12",
     ]);
@@ -213,7 +213,7 @@ describe("analyzeGame quick/deep", () => {
       "setoption name UCI_LimitStrength value false"
     );
     expect(client.calls[0].commands).toContain(
-      "setoption name MultiPV value 2"
+      "setoption name MultiPV value 3"
     );
     expect(client.calls[1].commands).toContain(
       "setoption name MultiPV value 1"
@@ -253,7 +253,7 @@ describe("analyzeGame quick/deep", () => {
 });
 
 describe("analyzeGame verified", () => {
-  it("uses 100000-node first pass, 600000-node verify, and verify progress", async () => {
+  it("uses 200000-node first pass, 900000-node verify, and verify progress", async () => {
     const pgn = "1. e4 e5 2. Nf3";
     const positions = positionsFor(pgn);
     const responder = makePositionResponder(positions, [
@@ -279,10 +279,10 @@ describe("analyzeGame verified", () => {
     expect(client.calls).toHaveLength(8);
     const firstPass = client.calls.slice(0, 6);
     const verifyPass = client.calls.slice(6);
-    expect(firstPass.every((c) => c.commands.at(-1) === "go nodes 100000")).toBe(
+    expect(firstPass.every((c) => c.commands.at(-1) === "go nodes 200000")).toBe(
       true
     );
-    expect(verifyPass.every((c) => c.commands.at(-1) === "go nodes 600000")).toBe(
+    expect(verifyPass.every((c) => c.commands.at(-1) === "go nodes 900000")).toBe(
       true
     );
     expect(verifyPass[0].commands).toContain(
@@ -353,7 +353,7 @@ describe("analyzeGame verified", () => {
     );
     expect(verifyCalls).toHaveLength(42); // 21 candidates * 2 calls
     const verifiedSearchFens = verifyCalls
-      .filter((c) => c.commands.includes("setoption name MultiPV value 2"))
+      .filter((c) => c.commands.includes("setoption name MultiPV value 3"))
       .map((c) => c.commands.find((x) => x.startsWith("position fen ")));
     expect(verifiedSearchFens).toContain(
       `position fen ${positions[32].fenBefore}`
@@ -610,7 +610,7 @@ describe("abort handling", () => {
       )
     ).rejects.toMatchObject({ name: "AbortError" });
     const verifyCalls = client.calls.filter(
-      (c) => c.commands.at(-1) === "go nodes 600000"
+      (c) => c.commands.at(-1) === "go nodes 900000"
     );
     expect(verifyCalls).toHaveLength(1);
   });

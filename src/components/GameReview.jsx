@@ -59,31 +59,31 @@ const JUMP_CLASSES = ["Mistake", "Blunder", "Miss"];
 const GRAPH_MARK_CLASSES = ["Brilliant", "Great", "Mistake", "Miss", "Blunder"];
 
 const ANALYSIS_MODES = [
-  { id: "quick", label: "Quick d12", kind: "quick", depth: 12 },
-  { id: "deep", label: "Deep d16", kind: "deep", depth: 16 },
+  { id: "quick", label: "Quick d16", kind: "quick", depth: 16 },
+  { id: "deep", label: "Deep d20", kind: "deep", depth: 20 },
   {
     id: "verified",
     label: "Verified",
     kind: "verified",
-    depth: 12,
-    firstPassNodes: 100000,
-    verifyNodes: 600000,
+    depth: 18,
+    firstPassNodes: 200000,
+    verifyNodes: 900000,
   },
 ];
 
 function modeForId(id) {
-  return ANALYSIS_MODES.find((mode) => mode.id === id) ?? ANALYSIS_MODES[0];
+  return ANALYSIS_MODES.find((mode) => mode.id === id) ?? ANALYSIS_MODES[1];
 }
 
 function modeLabel(mode) {
-  if (!mode) return "quick d12";
+  if (!mode) return "deep d20";
   if (mode.kind === "verified") {
-    const first = Math.round((mode.firstPassNodes ?? 100000) / 1000);
-    const verify = Math.round((mode.verifyNodes ?? 600000) / 1000);
+    const first = Math.round((mode.firstPassNodes ?? 200000) / 1000);
+    const verify = Math.round((mode.verifyNodes ?? 900000) / 1000);
     return `verified ${first}k/${verify}k`;
   }
-  if (mode.kind === "deep" || mode.depth === 16) return "deep d16";
-  return "quick d12";
+  if (mode.kind === "deep" || (mode.depth ?? 0) >= 20) return `deep d${mode.depth ?? 20}`;
+  return `quick d${mode.depth ?? 16}`;
 }
 
 function sameMode(a, b) {

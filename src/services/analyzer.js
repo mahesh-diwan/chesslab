@@ -16,8 +16,8 @@ const PIECE_VALUE = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 100 };
 
 const MAX_BOOK_PLIES = 24;
 const MAX_VERIFY_CANDIDATES = 20;
-const DEFAULT_FIRST_PASS_NODES = 100000;
-const DEFAULT_VERIFY_NODES = 600000;
+const DEFAULT_FIRST_PASS_NODES = 200000;
+const DEFAULT_VERIFY_NODES = 900000;
 const DEFAULT_RATING = 1500;
 
 const VERIFY_SEVERITY = {
@@ -82,7 +82,7 @@ function parseInfoLine(msg, sign) {
 export async function searchPosition(
   client,
   fen,
-  { depth, nodes, multipv = 2, signal } = {}
+  { depth, nodes, multipv = 3, signal } = {}
 ) {
   checkAborted(signal);
   const sign = fen.split(" ")[1] === "b" ? -1 : 1;
@@ -669,8 +669,8 @@ export function reclassifyAfterVerification(
 
 export async function analyzeGame(client, pgn, options = {}, onProgress) {
   const opts = options && typeof options === "object" ? options : {};
-  const kind = opts.kind ?? (opts.depth === 16 ? "deep" : "quick");
-  const depth = opts.depth ?? (kind === "deep" ? 16 : 12);
+  const kind = opts.kind ?? ((opts.depth ?? 0) >= 20 ? "deep" : "quick");
+  const depth = opts.depth ?? (kind === "deep" ? 20 : 12);
   const firstPassNodes = opts.firstPassNodes ?? DEFAULT_FIRST_PASS_NODES;
   const verifyNodes = opts.verifyNodes ?? DEFAULT_VERIFY_NODES;
   const rating = opts.rating ?? DEFAULT_RATING;
@@ -710,7 +710,7 @@ export async function analyzeGame(client, pgn, options = {}, onProgress) {
 
     const report = await searchPosition(client, fenBefore, {
       ...firstPassOptions,
-      multipv: 2,
+      multipv: 3,
       signal,
     });
     const before = {
@@ -827,7 +827,7 @@ export async function analyzeGame(client, pgn, options = {}, onProgress) {
 
         const searchBefore = await searchPosition(client, entry.fenBefore, {
           nodes: verifyNodes,
-          multipv: 2,
+          multipv: 3,
           signal,
         });
         done += 1;
