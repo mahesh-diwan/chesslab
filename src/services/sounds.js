@@ -7,6 +7,7 @@ const FILES = {
 
 const cache = new Map();
 let ctx = null;
+let unlocked = false;
 
 function audioCtx() {
   if (typeof window === "undefined") return null;
@@ -16,6 +17,49 @@ function audioCtx() {
   if (ctx.state === "suspended") ctx.resume().catch(() => {});
   return ctx;
 }
+
+export function unlockAudio() {
+  if (unlocked || typeof window === "undefined") return;
+  unlocked = true;
+  const c = audioCtx();
+  try {
+    if (c && c.state === "suspended") c.resume().catch(() => {});
+    // tiny silent buffer to unlock webaudio on iOS/Safari
+    if (c) {
+      const b = c.createBuffer(1, 1, c.sampleRate);
+      const src = c.createBufferSource();
+      src.buffer = b;
+      src.connect(c.destination);
+      src.start(0);
+    }
+  } catch {}
+  // unlock HTMLAudio
+  try {
+    const a = clip("move");
+    if (a) {
+      a.volume = 0.001;
+      const p = a.play();
+      if (p && typeof p.then === "function") {
+        p.then(() => { try { a.pause(); a.currentTime = 0; a.volume = 0.9; } catch {} }).catch(() => {});
+      }
+    }
+  } catch {}
+}
+
+function ensureUnlocked() {
+  if (typeof window === "undefined") return;
+  if (unlocked) { audioCtx(); return; }
+  const once = () => {
+    unlockAudio();
+    window.removeEventListener("pointerdown", once, true);
+    window.removeEventListener("keydown", once, true);
+    window.removeEventListener("touchstart", once, true);
+  };
+  window.addEventListener("pointerdown", once, true);
+  window.addEventListener("keydown", once, true);
+  window.addEventListener("touchstart", once, true);
+}
+ensureUnlocked();
 
 function clip(name) {
   if (typeof Audio === "undefined") return null;
@@ -33,16 +77,17 @@ function clip(name) {
   return node;
 }
 
-function playFile(name, { volume = 0.9, rate = 1 } = {}) {
+function playFile(name, { volume = 0.9, rate = 1, fallback } = {}) {
   try {
     const a = clip(name);
-    if (!a) return false;
+    if (!a) { fallback?.(); return false; }
     a.volume = volume;
     a.playbackRate = rate;
     const p = a.play();
-    if (p && typeof p.catch === "function") p.catch(() => {});
+    if (p && typeof p.catch === "function") p.catch(() => { try { fallback?.(); } catch {} });
     return true;
   } catch {
+    try { fallback?.(); } catch {}
     return false;
   }
 }
@@ -96,6 +141,7 @@ const PIECE_RATE = { p: 1, n: 1.08, b: 1.04, r: 0.92, q: 0.96, k: 0.86 };
 
 export function playMoveSound(move, { check = false, mate = false } = {}) {
   if (!move) return;
+  audioCtx();
   const piece = (move.piece || "p").toLowerCase();
   const rate = PIECE_RATE[piece] ?? 1;
   const capture = Boolean(move.captured);
@@ -125,10 +171,10 @@ export function playMoveSound(move, { check = false, mate = false } = {}) {
   }
 
   if (capture) {
-    playFile("capture", { volume: 1, rate: Math.max(0.84, rate - 0.02) });
+    playFile("capture", { volume: 1, rate: Math.max(0.84, rate - 0.02), fallback: () => thock(0.7) });
     thock(0.45); // extra weight
   } else {
-    playFile("move", { volume: 0.95, rate });
+    playFile("move", { volume: 0.95, rate, fallback: () => thock(0.25) });
     // subtle piece color
     if (piece === "n") tone({ freq: 520, endFreq: 390, type: "triangle", gain: 0.012, dur: 0.07, when: 0.02 });
     if (piece === "b") tone({ freq: 620, endFreq: 480, type: "sine", gain: 0.01, dur: 0.09, when: 0.02 });
@@ -146,6 +192,7 @@ function click() {
 }
 
 export function playUiSound(kind = "tap") {
+  audioCtx();
   if (kind === "success") {
     playFile("move", { volume: 0.7, rate: 1.3 });
     tone({ freq: 660, endFreq: 990, type: "sine", gain: 0.02, dur: 0.1, when: 0.03 });
