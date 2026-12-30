@@ -1030,7 +1030,7 @@ export default function GameReview({
         {
           startSquare: bestUci.slice(0, 2),
           endSquare: bestUci.slice(2, 4),
-          color: "#7ab8a0",
+          color: "#44cfff",
         },
       ]
     : [];
@@ -1050,7 +1050,7 @@ export default function GameReview({
   if (activeMove && !retry) {
     for (const sq of [activeMove.from, activeMove.to]) {
       squareStyles[sq] = {
-        backgroundColor: "rgba(206, 94, 50, 0.24)",
+        backgroundColor: "rgba(68, 207, 255, 0.24)",
       };
     }
   }

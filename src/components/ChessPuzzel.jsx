@@ -397,28 +397,28 @@ function MistakeDeck({ onGoReview, onGameEvent, gamification = null }) {
   const squareStyles = {};
   if (attemptSquare?.from) {
     squareStyles[attemptSquare.from] = {
-      backgroundColor: "rgba(206, 94, 50, 0.24)",
-      boxShadow: "inset 0 0 0 2px rgba(206, 94, 50, 0.55)",
+      backgroundColor: "rgba(68, 207, 255, 0.24)",
+      boxShadow: "inset 0 0 0 2px rgba(68, 207, 255, 0.55)",
     };
   }
   if (attemptSquare?.to) {
     squareStyles[attemptSquare.to] = {
-      backgroundColor: "rgba(206, 94, 50, 0.30)",
-      boxShadow: "inset 0 0 0 2px rgba(206, 94, 50, 0.55)",
+      backgroundColor: "rgba(68, 207, 255, 0.30)",
+      boxShadow: "inset 0 0 0 2px rgba(68, 207, 255, 0.55)",
     };
   }
   if (solutionSquare?.from) {
     squareStyles[solutionSquare.from] = {
       ...(squareStyles[solutionSquare.from] || {}),
-      backgroundColor: "rgba(61, 143, 106, 0.28)",
-      boxShadow: "inset 0 0 0 2px rgba(61, 143, 106, 0.72)",
+      backgroundColor: "rgba(138, 227, 255, 0.28)",
+      boxShadow: "inset 0 0 0 2px rgba(138, 227, 255, 0.72)",
     };
   }
   if (solutionSquare?.to) {
     squareStyles[solutionSquare.to] = {
       ...(squareStyles[solutionSquare.to] || {}),
-      backgroundColor: "rgba(61, 143, 106, 0.38)",
-      boxShadow: "inset 0 0 0 2px rgba(61, 143, 106, 0.72)",
+      backgroundColor: "rgba(138, 227, 255, 0.38)",
+      boxShadow: "inset 0 0 0 2px rgba(138, 227, 255, 0.72)",
     };
   }
   const boardOptions = card
@@ -862,20 +862,20 @@ function SpotBlunder({ engine, onGoReview, onGameEvent, gamification = null }) {
   const squareStyles = {};
   if (item && !punishStage) {
     for (const sq of [item.playedFrom, item.playedTo]) {
-      if (sq) squareStyles[sq] = { backgroundColor: "rgba(206, 94, 50, 0.24)" };
+      if (sq) squareStyles[sq] = { backgroundColor: "rgba(68, 207, 255, 0.24)" };
     }
   }
   if (item && punishStage) {
     if (punishAttempt?.from) {
       squareStyles[punishAttempt.from] = {
-        backgroundColor: "rgba(206, 94, 50, 0.24)",
-        boxShadow: "inset 0 0 0 2px rgba(206, 94, 50, 0.55)",
+        backgroundColor: "rgba(68, 207, 255, 0.24)",
+        boxShadow: "inset 0 0 0 2px rgba(68, 207, 255, 0.55)",
       };
     }
     if (punishAttempt?.to) {
       squareStyles[punishAttempt.to] = {
-        backgroundColor: "rgba(206, 94, 50, 0.30)",
-        boxShadow: "inset 0 0 0 2px rgba(206, 94, 50, 0.55)",
+        backgroundColor: "rgba(68, 207, 255, 0.30)",
+        boxShadow: "inset 0 0 0 2px rgba(68, 207, 255, 0.55)",
       };
     }
     const sol = punishTarget?.bestMove;
@@ -885,15 +885,15 @@ function SpotBlunder({ engine, onGoReview, onGameEvent, gamification = null }) {
       if (from) {
         squareStyles[from] = {
           ...(squareStyles[from] || {}),
-          backgroundColor: "rgba(61, 143, 106, 0.28)",
-          boxShadow: "inset 0 0 0 2px rgba(61, 143, 106, 0.72)",
+          backgroundColor: "rgba(138, 227, 255, 0.28)",
+          boxShadow: "inset 0 0 0 2px rgba(138, 227, 255, 0.72)",
         };
       }
       if (to) {
         squareStyles[to] = {
           ...(squareStyles[to] || {}),
-          backgroundColor: "rgba(61, 143, 106, 0.38)",
-          boxShadow: "inset 0 0 0 2px rgba(61, 143, 106, 0.72)",
+          backgroundColor: "rgba(138, 227, 255, 0.38)",
+          boxShadow: "inset 0 0 0 2px rgba(138, 227, 255, 0.72)",
         };
       }
     }

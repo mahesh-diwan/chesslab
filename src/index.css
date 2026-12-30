@@ -27,47 +27,47 @@
 
   /* paper & ink */
   --paper: #000000;
-  --paper-raised: #0f1113;
+  --paper-raised: #0d0d0e;
   --ink-surface: #000000;
-  --ink: #e8e7e3;
-  --ink-dim: #d1d0cd;
-  --ink-muted: #9c9891;
-  --ink-faint: #68645e;
+  --ink: #e3e6e8;
+  --ink-dim: #cbd0d3;
+  --ink-muted: #92969b;
+  --ink-faint: #5f6367;
 
   /* veins & fields */
-  --vein: #292d32;
-  --vein-soft: #1d1f23;
-  --vein-strong: #3d3b37;
-  --tint: #0c0e0f;
-  --tint-strong: #15171a;
-  --field: #0f1113;
+  --vein: #222325;
+  --vein-soft: #18191a;
+  --vein-strong: #2b2c30;
+  --tint: #0a0a0b;
+  --tint-strong: #111213;
+  --field: #0d0d0e;
 
   /* mineral signals */
-  --sun: #459474;
-  --jade: #459474;
-  --jasper: #d39e88;
-  --lapis: #a8bdd4;
-  --amber: #d3ba87;
+  --sun: #1d91bc;
+  --jade: #1d91bc;
+  --jasper: #ad72ea;
+  --lapis: #98cde1;
+  --amber: #85d8f4;
 
   /* move verdicts */
-  --brilliant: #60b492;
-  --great: #a8bdd4;
-  --best: #459474;
-  --excellent: #7dc2a6;
-  --good: #b1c4d9;
-  --tricky: #c7c1b8;
-  --inaccuracy: #d3ba87;
-  --mistake: #d5bb86;
-  --miss: #e09c91;
-  --blunder: #d39e88;
-  --forced: #8d8981;
-  --book: #b7a88b;
+  --brilliant: #48b8e1;
+  --great: #98cde1;
+  --best: #1d91bc;
+  --excellent: #6cc6e7;
+  --good: #98cde1;
+  --tricky: #bdc0c2;
+  --inaccuracy: #85d8f4;
+  --mistake: #83daf7;
+  --miss: #b87df4;
+  --blunder: #ad72ea;
+  --forced: #82878c;
+  --book: #79cce7;
 
   /* board */
-  --sq-light: #bfb7a6;
-  --sq-dark: #635d51;
+  --sq-light: #c9d2d8;
+  --sq-dark: #3e4954;
   --board-frame: #000000;
-  --board-tick: #e8e7e3;
+  --board-tick: #e3e6e8;
 
   /* type */
   --f-display: "Grenze Gotisch", "Geologica", Georgia, serif;
@@ -329,7 +329,7 @@ a {
 }
 
 .plaque--sun:hover:not(:disabled) {
-  --p-fill: color-mix(in srgb, var(--sun) 86%, #fcfbfb);
+  --p-fill: color-mix(in srgb, var(--sun) 86%, #e77c74);
   --p-groove: rgba(0, 0, 0, 0.35);
 }
 
@@ -448,7 +448,7 @@ a {
 
 .notice--error {
   border-color: color-mix(in srgb, var(--jasper) 55%, transparent);
-  color: color-mix(in srgb, var(--jasper) 82%, #fcfbfb);
+  color: color-mix(in srgb, var(--jasper) 82%, #e77c74);
 }
 
 .notice--error::before {
