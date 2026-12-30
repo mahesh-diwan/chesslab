@@ -112,11 +112,14 @@ function pad(n) {
 }
 
 function formatEval(cp) {
-  if (typeof cp !== "number") return "—";
+  if (typeof cp !== "number") return "0.0";
   if (cp >= 50000) return "+M";
-  if (cp <= -50000) return "−M";
-  const pawns = (cp / 100).toFixed(2);
-  return `${cp > 0 ? "+" : ""}${pawns}`;
+  if (cp <= -50000) return "-M";
+  const pawns = Math.max(-9.9, Math.min(9.9, cp / 100));
+  const abs = Math.abs(pawns).toFixed(1);
+  if (pawns > 0) return `+${abs}`;
+  if (pawns < 0) return `-${abs}`;
+  return "0.0";
 }
 
 function bestMoveSan(fen, uci) {
