@@ -2288,7 +2288,7 @@ html,body,#root{overflow-x:hidden;}
   .transport__btn{width:44px;height:44px;}
   .transport__pos{order:3;width:100%;text-align:left;}
   .plaque{min-height:44px;}
-  .plaque--sm{min-height:40px;}
+  .plaque--sm{min-height:44px;}
   .segmented button{min-height:44px;}
   .puzzle-mode-switch{align-items:stretch;gap:8px;}
   .puzzle-mode-switch__control{max-width:none;flex-basis:100%;}
