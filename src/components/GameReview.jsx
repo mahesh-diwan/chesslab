@@ -404,6 +404,7 @@ export default function GameReview({
   const [currentOpening, setCurrentOpening] = useState("");
   const listRef = useRef(null);
   const activeCellRef = useRef(null);
+  const boardRef = useRef(null);
   const fileRef = useRef(null);
   const abortRef = useRef(null);
   const settingsRef = useRef(settings);
