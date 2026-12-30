@@ -846,21 +846,21 @@
 
 .board-stage {
   display: grid;
-  grid-template-columns: 10px minmax(0, 1fr);
+  grid-template-columns: 34px minmax(0, 1fr);
   align-items: stretch;
   gap: 10px;
 }
 
 .eval-bar-wrap {
   position: relative;
-  width: 10px;
-  min-width: 10px;
+  width: 34px;
+  min-width: 34px;
 }
 
 .eval-bar {
   position: absolute;
   inset: 0;
-  width: 10px;
+  width: 34px;
   overflow: hidden;
   background: color-mix(in srgb, var(--jasper) 42%, #0a0a0a);
   border: 1px solid color-mix(in srgb, var(--accent, var(--ink)) 32%, var(--vein));
@@ -885,19 +885,22 @@
   z-index: 1;
 }
 
-.eval-bar__label {
+.eval-bar__score {
   position: absolute;
-  left: 13px;
-  top: 2px;
+  left: 0;
+  right: 0;
+  top: 50%;
   z-index: 4;
-  padding: 1px 4px;
-  border: 1px solid var(--vein-soft);
-  background: color-mix(in srgb, var(--paper-raised) 94%, transparent);
-  color: var(--ink-muted);
+  transform: translateY(-50%);
+  padding: 2px 1px;
+  background: color-mix(in srgb, var(--paper-raised) 88%, transparent);
+  border-top: 1px solid var(--vein-soft);
+  border-bottom: 1px solid var(--vein-soft);
+  color: var(--ink);
   font-family: var(--f-mono);
   font-size: 8px;
   line-height: 1.2;
-  letter-spacing: 0.01em;
+  text-align: center;
   white-space: nowrap;
   pointer-events: none;
 }

@@ -1394,8 +1394,8 @@ export default function GameReview({
                       style={{ height: `${whiteWin}%` }}
                     />
                     <span className="eval-bar__mid" aria-hidden="true" />
+                    <span className="eval-bar__score" aria-hidden="true">{formatEval(evalCp)}</span>
                   </div>
-                  <span className="eval-bar__label" aria-hidden="true">{formatEval(evalCp)}</span>
                 </div>
                 <div className="board-wrap">
                   <Chessboard options={boardOptions} />
