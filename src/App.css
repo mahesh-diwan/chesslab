@@ -887,22 +887,21 @@
 
 .eval-bar__score {
   position: absolute;
-  left: 0;
-  right: 0;
+  left: 50%;
   top: 50%;
   z-index: 4;
-  transform: translateY(-50%);
-  padding: 2px 1px;
-  background: color-mix(in srgb, var(--paper-raised) 88%, transparent);
-  border-top: 1px solid var(--vein-soft);
-  border-bottom: 1px solid var(--vein-soft);
+  transform: translate(-50%, -50%);
+  padding: 1px 2px;
+  background: color-mix(in srgb, var(--paper-raised) 92%, transparent);
+  border: 1px solid var(--vein-soft);
   color: var(--ink);
   font-family: var(--f-mono);
-  font-size: 8px;
-  line-height: 1.2;
+  font-size: 7px;
+  line-height: 1;
   text-align: center;
   white-space: nowrap;
   pointer-events: none;
+  max-width: 34px;
 }
 
 .player-strip {
