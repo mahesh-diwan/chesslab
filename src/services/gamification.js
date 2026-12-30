@@ -22,12 +22,12 @@ export function levelForXp(xp) {
 }
 
 export const RANKS = [
-  { level: 1, title: "Pawn", icon: "♟", tint: "#cbb8ff" },
-  { level: 3, title: "Knight", icon: "♞", tint: "#7dd3ff" },
-  { level: 5, title: "Bishop", icon: "♝", tint: "#7dffcb" },
-  { level: 7, title: "Rook", icon: "♜", tint: "#8a6bff" },
-  { level: 9, title: "Queen", icon: "♛", tint: "#ff7ad9" },
-  { level: 15, title: "King", icon: "♚", tint: "#ffd36a" },
+  { level: 1, title: "Pawn", icon: "♟", tint: "#b9b2a5" },
+  { level: 3, title: "Knight", icon: "♞", tint: "#9bb7c6" },
+  { level: 5, title: "Bishop", icon: "♝", tint: "#95cdb7" },
+  { level: 7, title: "Rook", icon: "♜", tint: "#8aa9bb" },
+  { level: 9, title: "Queen", icon: "♛", tint: "#d39e88" },
+  { level: 15, title: "King", icon: "♚", tint: "#d7bf8e" },
 ];
 
 export function rankForLevel(level) {

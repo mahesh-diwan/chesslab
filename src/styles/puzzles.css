@@ -14,15 +14,15 @@
 }
 
 @keyframes pzBoardPulse {
-  0% { box-shadow: 0 0 0 1px rgba(125, 255, 203, .45), 0 0 0 rgba(125, 255, 203, 0); }
-  55% { box-shadow: 0 0 0 2px rgba(125, 255, 203, .55), 0 0 44px rgba(125, 255, 203, .32); }
-  100% { box-shadow: 0 0 0 1px rgba(125, 255, 203, .28), 0 0 26px rgba(125, 255, 203, .18); }
+  0% { box-shadow: 0 0 0 1px rgba(149, 205, 183, .45), 0 0 0 rgba(149, 205, 183, 0); }
+  55% { box-shadow: 0 0 0 2px rgba(149, 205, 183, .55), 0 0 44px rgba(149, 205, 183, .32); }
+  100% { box-shadow: 0 0 0 1px rgba(149, 205, 183, .28), 0 0 26px rgba(149, 205, 183, .18); }
 }
 
 @keyframes pzWrongPulse {
-  0% { box-shadow: 0 0 0 1px rgba(255, 122, 217, .45), 0 0 0 rgba(255, 122, 217, 0); }
-  55% { box-shadow: 0 0 0 2px rgba(255, 122, 217, .5), 0 0 40px rgba(255, 122, 217, .3); }
-  100% { box-shadow: 0 0 0 1px rgba(255, 122, 217, .26), 0 0 22px rgba(255, 122, 217, .16); }
+  0% { box-shadow: 0 0 0 1px rgba(211, 158, 136, .45), 0 0 0 rgba(211, 158, 136, 0); }
+  55% { box-shadow: 0 0 0 2px rgba(211, 158, 136, .5), 0 0 40px rgba(211, 158, 136, .3); }
+  100% { box-shadow: 0 0 0 1px rgba(211, 158, 136, .26), 0 0 22px rgba(211, 158, 136, .16); }
 }
 
 @keyframes pzRewardPop {
@@ -65,24 +65,24 @@
   min-height: 58px;
   padding: 10px 14px;
   border: 1px solid var(--vein);
-  border-radius: 14px;
-  background: linear-gradient(180deg, rgba(28, 20, 48, .95), rgba(14, 10, 26, .95));
+  border-radius: 0;
+  background: linear-gradient(180deg, rgba(29, 33, 39, .95), rgba(15, 18, 21, .95));
   color: var(--ink-muted);
   text-align: left;
   cursor: pointer;
-  box-shadow: 0 4px 0 rgba(5, 3, 12, .85), inset 0 1px 0 rgba(255, 255, 255, .04);
+  box-shadow: 0 4px 0 rgba(6, 7, 9, .85), inset 0 1px 0 rgba(252, 251, 251, .04);
   transition: transform 140ms ease, border-color 160ms ease, box-shadow 160ms ease, background 160ms ease, color 160ms ease;
 }
 
 .app[data-tab="puzzles"] .pz-mode-tab:hover {
   transform: translateY(-1px);
   color: var(--ink);
-  border-color: rgba(138, 107, 255, .55);
+  border-color: rgba(185, 177, 166, .55);
 }
 
 .app[data-tab="puzzles"] .pz-mode-tab:active {
   transform: translateY(2px);
-  box-shadow: 0 2px 0 rgba(5, 3, 12, .85);
+  box-shadow: 0 2px 0 rgba(6, 7, 9, .85);
 }
 
 .app[data-tab="puzzles"] .pz-mode-tab:focus-visible {
@@ -91,22 +91,22 @@
 }
 
 .app[data-tab="puzzles"] .pz-mode-tab.is-active {
-  color: #fff;
-  border-color: rgba(125, 255, 203, .7);
+  color: #fcfbfb;
+  border-color: rgba(149, 205, 183, .7);
   background:
-    radial-gradient(120% 140% at 0% 0%, rgba(255, 122, 217, .28), transparent 60%),
-    linear-gradient(180deg, rgba(58, 36, 104, .98), rgba(24, 16, 46, .98));
+    radial-gradient(120% 140% at 0% 0%, rgba(211, 158, 136, .28), transparent 60%),
+    linear-gradient(180deg, rgba(49, 62, 80, .98), rgba(26, 30, 36, .98));
   box-shadow:
-    0 4px 0 rgba(5, 3, 12, .85),
-    0 0 0 1px rgba(125, 255, 203, .22),
-    0 0 26px rgba(138, 107, 255, .32);
+    0 4px 0 rgba(6, 7, 9, .85),
+    0 0 0 1px rgba(149, 205, 183, .22),
+    0 0 26px rgba(185, 177, 166, .32);
 }
 
 .app[data-tab="puzzles"] .pz-mode-tab--blunder.is-active {
-  border-color: rgba(255, 211, 106, .75);
+  border-color: rgba(215, 191, 142, .75);
   background:
-    radial-gradient(120% 140% at 0% 0%, rgba(255, 211, 106, .22), transparent 60%),
-    linear-gradient(180deg, rgba(64, 30, 88, .98), rgba(26, 16, 44, .98));
+    radial-gradient(120% 140% at 0% 0%, rgba(215, 191, 142, .22), transparent 60%),
+    linear-gradient(180deg, rgba(50, 57, 68, .98), rgba(25, 29, 35, .98));
 }
 
 .app[data-tab="puzzles"] .pz-mode-tab__glyph {
@@ -117,14 +117,14 @@
   place-items: center;
   font-size: 20px;
   line-height: 1;
-  border-radius: 10px;
-  border: 1px solid rgba(255, 255, 255, .12);
-  background: rgba(10, 7, 20, .72);
+  border-radius: 0;
+  border: 1px solid rgba(252, 251, 251, .12);
+  background: rgba(11, 13, 16, .72);
 }
 
 .app[data-tab="puzzles"] .pz-mode-tab.is-active .pz-mode-tab__glyph {
-  border-color: rgba(255, 211, 106, .5);
-  box-shadow: inset 0 0 12px rgba(255, 122, 217, .25);
+  border-color: rgba(215, 191, 142, .5);
+  box-shadow: inset 0 0 12px rgba(211, 158, 136, .25);
 }
 
 .app[data-tab="puzzles"] .pz-mode-tab__text {
@@ -152,7 +152,7 @@
 }
 
 .app[data-tab="puzzles"] .pz-mode-tab.is-active .pz-mode-tab__sub {
-  color: #e7dfff;
+  color: #edebe7;
 }
 
 /* ---------- Layout ---------- */
@@ -199,10 +199,10 @@
   gap: 8px;
   min-height: 28px;
   padding: 5px 10px;
-  border: 1px solid rgba(138, 107, 255, .35);
-  border-radius: 999px;
-  background: rgba(18, 13, 34, .85);
-  color: #d9cff4;
+  border: 1px solid rgba(185, 177, 166, .35);
+  border-radius: 0;
+  background: rgba(20, 23, 27, .85);
+  color: #e2ded8;
   font-family: var(--f-mono, "Martian Mono", monospace);
   font-size: 9px;
   font-weight: 700;
@@ -216,15 +216,15 @@
   width: 7px;
   height: 7px;
   flex: none;
-  border-radius: 50%;
+  border-radius: 0;
   background: var(--arc-gold);
-  box-shadow: 0 0 10px rgba(255, 211, 106, .7);
+  box-shadow: 0 0 10px rgba(215, 191, 142, .7);
 }
 
 .app[data-tab="puzzles"] .pz-status {
   min-height: 28px;
   padding: 6px 11px;
-  border-radius: 999px;
+  border-radius: 0;
   font-family: var(--f-mono, "Martian Mono", monospace);
   font-size: 9px;
   font-weight: 700;
@@ -235,22 +235,22 @@
 
 .app[data-tab="puzzles"] .pz-status--solving {
   color: var(--arc-gold);
-  border-color: rgba(255, 211, 106, .5);
-  background: rgba(255, 211, 106, .1);
+  border-color: rgba(215, 191, 142, .5);
+  background: rgba(215, 191, 142, .1);
 }
 
 .app[data-tab="puzzles"] .pz-status--correct {
   color: var(--arc-cyan);
-  border-color: rgba(125, 255, 203, .6);
-  background: rgba(125, 255, 203, .12);
-  box-shadow: 0 0 16px rgba(125, 255, 203, .22);
+  border-color: rgba(149, 205, 183, .6);
+  background: rgba(149, 205, 183, .12);
+  box-shadow: 0 0 16px rgba(149, 205, 183, .22);
 }
 
 .app[data-tab="puzzles"] .pz-status--wrong {
-  color: #ff9db4;
-  border-color: rgba(255, 122, 217, .55);
-  background: rgba(255, 122, 217, .12);
-  box-shadow: 0 0 16px rgba(255, 122, 217, .2);
+  color: #d39e88;
+  border-color: rgba(211, 158, 136, .55);
+  background: rgba(211, 158, 136, .12);
+  box-shadow: 0 0 16px rgba(211, 158, 136, .2);
 }
 
 /* ---------- Board plate + feedback glow ---------- */
@@ -258,47 +258,47 @@
 .app[data-tab="puzzles"] .pz-board-plate {
   position: relative;
   padding: 10px;
-  border-radius: 16px;
-  border: 1px solid rgba(138, 107, 255, .4);
-  border-top: 2px solid rgba(255, 122, 217, .55);
+  border-radius: 0;
+  border: 1px solid rgba(185, 177, 166, .4);
+  border-top: 2px solid rgba(211, 158, 136, .55);
   background:
-    radial-gradient(120% 80% at 50% 0%, rgba(138, 107, 255, .18), transparent 65%),
-    linear-gradient(180deg, #1c1234, #0d0919);
+    radial-gradient(120% 80% at 50% 0%, rgba(185, 177, 166, .18), transparent 65%),
+    linear-gradient(180deg, #1d2229, #0e1114);
   box-shadow:
-    0 6px 0 rgba(5, 3, 12, .9),
+    0 6px 0 rgba(6, 7, 9, .9),
     0 20px 50px rgba(0, 0, 0, .45);
   transition: border-color 200ms ease, box-shadow 200ms ease;
 }
 
 .app[data-tab="puzzles"] .pz-board-plate .board-wrap {
-  border-radius: 9px;
+  border-radius: 0;
   overflow: hidden;
 }
 
 .app[data-tab="puzzles"] .pz-board-plate.is-good {
-  border-color: rgba(125, 255, 203, .8);
+  border-color: rgba(149, 205, 183, .8);
   box-shadow:
-    0 6px 0 rgba(5, 3, 12, .9),
-    0 0 0 2px rgba(125, 255, 203, .3),
-    0 0 46px rgba(125, 255, 203, .25);
+    0 6px 0 rgba(6, 7, 9, .9),
+    0 0 0 2px rgba(149, 205, 183, .3),
+    0 0 46px rgba(149, 205, 183, .25);
   animation: pzBoardPulse 1.6s ease-out both;
 }
 
 .app[data-tab="puzzles"] .pz-board-plate.is-bad {
-  border-color: rgba(255, 122, 217, .8);
+  border-color: rgba(211, 158, 136, .8);
   box-shadow:
-    0 6px 0 rgba(5, 3, 12, .9),
-    0 0 0 2px rgba(255, 122, 217, .28),
-    0 0 44px rgba(255, 122, 217, .22);
+    0 6px 0 rgba(6, 7, 9, .9),
+    0 0 0 2px rgba(211, 158, 136, .28),
+    0 0 44px rgba(211, 158, 136, .22);
   animation: pzWrongPulse 1.4s ease-out both;
 }
 
 .app[data-tab="puzzles"] .pz-board-plate.is-near {
-  border-color: rgba(255, 211, 106, .8);
+  border-color: rgba(215, 191, 142, .8);
   box-shadow:
-    0 6px 0 rgba(5, 3, 12, .9),
-    0 0 0 2px rgba(255, 211, 106, .25),
-    0 0 36px rgba(255, 211, 106, .2);
+    0 6px 0 rgba(6, 7, 9, .9),
+    0 0 0 2px rgba(215, 191, 142, .25),
+    0 0 36px rgba(215, 191, 142, .2);
 }
 
 /* Reward pop over board */
@@ -317,28 +317,28 @@
 
 .app[data-tab="puzzles"] .pz-reward-pop__xp {
   padding: 8px 13px;
-  border-radius: 999px;
-  border: 1px solid #b6ffe3;
-  background: linear-gradient(135deg, #a8ff7a, var(--arc-cyan));
-  color: #04150f;
+  border-radius: 0;
+  border: 1px solid #bcdfd1;
+  background: linear-gradient(135deg, #82c4ac, var(--arc-cyan));
+  color: #08110d;
   font-family: var(--f-display, "Grenze Gotisch", serif);
   font-size: 22px;
   font-weight: 700;
   line-height: 1;
   letter-spacing: .02em;
-  box-shadow: 0 0 24px rgba(125, 255, 203, .55), 0 6px 0 rgba(0, 80, 55, .55);
+  box-shadow: 0 0 24px rgba(149, 205, 183, .55), 0 6px 0 rgba(26, 54, 43, .55);
 }
 
 .app[data-tab="puzzles"] .pz-reward-pop__combo {
   padding: 5px 10px;
-  border-radius: 999px;
+  border-radius: 0;
   background: var(--arc-pink);
-  color: #1a0012;
+  color: #0b0d0f;
   font-family: var(--f-mono, "Martian Mono", monospace);
   font-size: 9px;
   font-weight: 700;
   letter-spacing: .08em;
-  box-shadow: 0 0 16px rgba(255, 122, 217, .55);
+  box-shadow: 0 0 16px rgba(211, 158, 136, .55);
 }
 
 /* ---------- Stat chips ---------- */
@@ -356,16 +356,16 @@
   gap: 8px;
   min-width: 0;
   padding: 9px 10px;
-  border-radius: 12px;
-  border: 1px solid rgba(138, 107, 255, .3);
+  border-radius: 0;
+  border: 1px solid rgba(185, 177, 166, .3);
   border-bottom-width: 3px;
-  background: linear-gradient(180deg, rgba(30, 21, 54, .96), rgba(14, 10, 26, .96));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .04);
+  background: linear-gradient(180deg, rgba(32, 36, 44, .96), rgba(15, 18, 21, .96));
+  box-shadow: inset 0 1px 0 rgba(252, 251, 251, .04);
 }
 
-.app[data-tab="puzzles"] .pz-stat--due { border-bottom-color: rgba(125, 255, 203, .5); }
-.app[data-tab="puzzles"] .pz-stat--new { border-bottom-color: rgba(255, 211, 106, .55); }
-.app[data-tab="puzzles"] .pz-stat--streak { border-bottom-color: rgba(255, 122, 217, .55); }
+.app[data-tab="puzzles"] .pz-stat--due { border-bottom-color: rgba(149, 205, 183, .5); }
+.app[data-tab="puzzles"] .pz-stat--new { border-bottom-color: rgba(215, 191, 142, .55); }
+.app[data-tab="puzzles"] .pz-stat--streak { border-bottom-color: rgba(211, 158, 136, .55); }
 
 .app[data-tab="puzzles"] .pz-stat__icon {
   flex: none;
@@ -373,9 +373,9 @@
   height: 30px;
   display: grid;
   place-items: center;
-  border-radius: 9px;
-  background: rgba(10, 7, 20, .7);
-  border: 1px solid rgba(255, 255, 255, .08);
+  border-radius: 0;
+  background: rgba(11, 13, 16, .7);
+  border: 1px solid rgba(252, 251, 251, .08);
   font-size: 15px;
   line-height: 1;
 }
@@ -393,7 +393,7 @@
   font-weight: 700;
   letter-spacing: .1em;
   text-transform: uppercase;
-  color: #cbb8ff;
+  color: #ddd9d2;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -404,13 +404,13 @@
   font-size: 21px;
   font-weight: 700;
   line-height: .95;
-  color: #fff5c7;
+  color: #d7bf8e;
   white-space: nowrap;
 }
 
 .app[data-tab="puzzles"] .pz-stat--streak .pz-stat__v {
-  color: #ffd9f4;
-  text-shadow: 0 0 12px rgba(255, 122, 217, .45);
+  color: #eae5e0;
+  text-shadow: 0 0 12px rgba(211, 158, 136, .45);
 }
 
 /* ---------- Rail / boss ---------- */
@@ -420,13 +420,13 @@
   flex-direction: column;
   gap: 12px;
   padding: 14px;
-  border-radius: 18px;
-  border: 1px solid rgba(138, 107, 255, .38);
+  border-radius: 0;
+  border: 1px solid rgba(185, 177, 166, .38);
   border-top: 2px solid var(--arc-pink);
   background:
-    radial-gradient(120% 60% at 100% 0%, rgba(255, 122, 217, .12), transparent 60%),
-    linear-gradient(180deg, rgba(26, 18, 46, .97), rgba(11, 8, 22, .98));
-  box-shadow: 0 5px 0 rgba(5, 3, 12, .85), 0 18px 44px rgba(0, 0, 0, .35);
+    radial-gradient(120% 60% at 100% 0%, rgba(211, 158, 136, .12), transparent 60%),
+    linear-gradient(180deg, rgba(27, 31, 37, .97), rgba(13, 15, 17, .98));
+  box-shadow: 0 5px 0 rgba(6, 7, 9, .85), 0 18px 44px rgba(0, 0, 0, .35);
 }
 
 .app[data-tab="puzzles"] .pz-prompt {
@@ -451,7 +451,7 @@
   content: "";
   width: 6px;
   height: 6px;
-  border-radius: 50%;
+  border-radius: 0;
   background: currentColor;
   box-shadow: 0 0 10px currentColor;
 }
@@ -462,7 +462,7 @@
   font-size: clamp(22px, 2.8vw, 28px);
   font-weight: 700;
   line-height: 1.05;
-  color: #fff6d6;
+  color: #d7bf8e;
   text-wrap: balance;
 }
 
@@ -472,21 +472,21 @@
   overflow: hidden;
   margin-top: 0;
   padding: 12px;
-  border-radius: 14px;
-  border: 1px solid rgba(255, 211, 106, .42);
+  border-radius: 0;
+  border: 1px solid rgba(215, 191, 142, .42);
   background:
-    radial-gradient(110% 130% at 100% 0%, rgba(255, 122, 217, .22), transparent 55%),
-    linear-gradient(180deg, rgba(58, 24, 78, .9), rgba(18, 12, 32, .96));
+    radial-gradient(110% 130% at 100% 0%, rgba(211, 158, 136, .22), transparent 55%),
+    linear-gradient(180deg, rgba(43, 50, 59, .9), rgba(18, 21, 26, .96));
   box-shadow:
-    inset 0 0 0 1px rgba(255, 211, 106, .1),
-    0 4px 0 rgba(5, 3, 12, .7);
+    inset 0 0 0 1px rgba(215, 191, 142, .1),
+    0 4px 0 rgba(6, 7, 9, .7);
 }
 
 .app[data-tab="puzzles"] .arcade-mission.pz-boss::before {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(115deg, transparent 30%, rgba(255, 211, 106, .14) 48%, transparent 66%);
+  background: linear-gradient(115deg, transparent 30%, rgba(215, 191, 142, .14) 48%, transparent 66%);
   background-size: 220% 100%;
   animation: pzShimmer 4.5s linear infinite;
   pointer-events: none;
@@ -508,10 +508,10 @@
   place-items: center;
   font-size: 25px;
   line-height: 1;
-  border-radius: 13px;
-  border: 1px solid rgba(255, 211, 106, .55);
-  background: radial-gradient(circle at 35% 30%, rgba(255, 122, 217, .35), rgba(10, 7, 20, .92) 74%);
-  box-shadow: 0 0 18px rgba(255, 122, 217, .28), inset 0 0 10px rgba(255, 211, 106, .12);
+  border-radius: 0;
+  border: 1px solid rgba(215, 191, 142, .55);
+  background: radial-gradient(circle at 35% 30%, rgba(211, 158, 136, .35), rgba(11, 13, 16, .92) 74%);
+  box-shadow: 0 0 18px rgba(211, 158, 136, .28), inset 0 0 10px rgba(215, 191, 142, .12);
   animation: pzFloat 3.2s ease-in-out infinite;
 }
 
@@ -536,7 +536,7 @@
   font-size: clamp(21px, 2.4vw, 26px);
   font-weight: 700;
   line-height: 1.02;
-  color: #fff3bf;
+  color: #d7bf8e;
   overflow-wrap: anywhere;
 }
 
@@ -545,15 +545,15 @@
   position: relative;
   margin-left: auto;
   padding: 6px 9px;
-  border-radius: 999px;
-  border: 1px solid #b6ffe3;
-  background: linear-gradient(135deg, #a8ff7a, var(--arc-cyan));
-  color: #001a12;
+  border-radius: 0;
+  border: 1px solid #bcdfd1;
+  background: linear-gradient(135deg, #82c4ac, var(--arc-cyan));
+  color: #08120e;
   font-family: var(--f-mono, "Martian Mono", monospace);
   font-size: 9.5px;
   font-weight: 700;
   letter-spacing: .04em;
-  box-shadow: 0 0 14px rgba(125, 255, 203, .35);
+  box-shadow: 0 0 14px rgba(149, 205, 183, .35);
   animation: pzFloat 2.8s ease-in-out infinite;
 }
 
@@ -564,7 +564,7 @@
   gap: 8px;
   margin-top: 11px;
   padding-top: 10px;
-  border-top: 1px dashed rgba(255, 211, 106, .25);
+  border-top: 1px dashed rgba(215, 191, 142, .25);
 }
 
 .app[data-tab="puzzles"] .pz-quest {
@@ -582,7 +582,7 @@
   font-family: var(--f-sans, "Geologica", sans-serif);
   font-size: 11.5px;
   font-weight: 600;
-  color: #e9dfff;
+  color: #edebe7;
 }
 
 .app[data-tab="puzzles"] .pz-quest__value {
@@ -601,16 +601,16 @@
 .app[data-tab="puzzles"] .pz-pips span {
   width: 12px;
   height: 12px;
-  border-radius: 4px;
-  border: 1px solid rgba(255, 211, 106, .45);
-  background: rgba(10, 7, 20, .75);
+  border-radius: 0;
+  border: 1px solid rgba(215, 191, 142, .45);
+  background: rgba(11, 13, 16, .75);
   transform: rotate(45deg);
 }
 
 .app[data-tab="puzzles"] .pz-pips span.is-on {
-  border-color: #fff3bf;
+  border-color: #d7bf8e;
   background: linear-gradient(135deg, var(--arc-gold), var(--arc-pink));
-  box-shadow: 0 0 10px rgba(255, 211, 106, .65);
+  box-shadow: 0 0 10px rgba(215, 191, 142, .65);
   animation: pzPipPop 1.8s ease-in-out infinite;
 }
 
@@ -620,21 +620,21 @@
   gap: 4px;
   align-self: flex-start;
   padding: 5px 9px;
-  border-radius: 999px;
-  background: linear-gradient(90deg, var(--arc-pink), #ff9f7a);
-  color: #1a0012;
+  border-radius: 0;
+  background: linear-gradient(90deg, var(--arc-pink), #e2a197);
+  color: #0b0d0f;
   font-family: var(--f-mono, "Martian Mono", monospace);
   font-size: 9px;
   font-weight: 700;
   letter-spacing: .07em;
-  box-shadow: 0 0 14px rgba(255, 122, 217, .5);
+  box-shadow: 0 0 14px rgba(211, 158, 136, .5);
   animation: pzPipPop 1.8s ease-in-out infinite;
 }
 
 .app[data-tab="puzzles"] .pz-combo--idle {
-  background: rgba(255, 122, 217, .1);
-  color: #ffb6ea;
-  border: 1px solid rgba(255, 122, 217, .3);
+  background: rgba(211, 158, 136, .1);
+  color: #ddd5cb;
+  border: 1px solid rgba(211, 158, 136, .3);
   box-shadow: none;
   animation: none;
 }
@@ -646,26 +646,26 @@
   flex-direction: column;
   gap: 12px;
   padding: 13px;
-  border-radius: 14px;
-  border: 1px solid rgba(138, 107, 255, .4);
-  background: linear-gradient(180deg, rgba(32, 22, 58, .96), rgba(14, 10, 26, .97));
-  box-shadow: 0 4px 0 rgba(5, 3, 12, .8), inset 0 1px 0 rgba(255, 255, 255, .04);
+  border-radius: 0;
+  border: 1px solid rgba(185, 177, 166, .4);
+  background: linear-gradient(180deg, rgba(34, 39, 46, .96), rgba(15, 18, 21, .97));
+  box-shadow: 0 4px 0 rgba(6, 7, 9, .8), inset 0 1px 0 rgba(252, 251, 251, .04);
   transition: border-color 200ms ease, box-shadow 200ms ease;
 }
 
 .app[data-tab="puzzles"] .pz-action-card.is-good {
-  border-color: rgba(125, 255, 203, .65);
-  box-shadow: 0 4px 0 rgba(5, 3, 12, .8), 0 0 28px rgba(125, 255, 203, .16);
+  border-color: rgba(149, 205, 183, .65);
+  box-shadow: 0 4px 0 rgba(6, 7, 9, .8), 0 0 28px rgba(149, 205, 183, .16);
 }
 
 .app[data-tab="puzzles"] .pz-action-card.is-bad {
-  border-color: rgba(255, 122, 217, .65);
-  box-shadow: 0 4px 0 rgba(5, 3, 12, .8), 0 0 28px rgba(255, 122, 217, .16);
+  border-color: rgba(211, 158, 136, .65);
+  box-shadow: 0 4px 0 rgba(6, 7, 9, .8), 0 0 28px rgba(211, 158, 136, .16);
 }
 
 .app[data-tab="puzzles"] .pz-action-card.is-near {
-  border-color: rgba(255, 211, 106, .6);
-  box-shadow: 0 4px 0 rgba(5, 3, 12, .8), 0 0 26px rgba(255, 211, 106, .14);
+  border-color: rgba(215, 191, 142, .6);
+  box-shadow: 0 4px 0 rgba(6, 7, 9, .8), 0 0 26px rgba(215, 191, 142, .14);
 }
 
 .app[data-tab="puzzles"] .pz-feedback {
@@ -679,10 +679,10 @@
   gap: 9px;
   margin: 0;
   padding: 10px;
-  border-radius: 10px;
-  border: 1px dashed rgba(138, 107, 255, .35);
-  background: rgba(10, 7, 20, .45);
-  color: #cabfe4;
+  border-radius: 0;
+  border: 1px dashed rgba(185, 177, 166, .35);
+  background: rgba(11, 13, 16, .45);
+  color: #d4cfc6;
   font-size: 12px;
   line-height: 1.5;
 }
@@ -693,9 +693,9 @@
   height: 26px;
   display: grid;
   place-items: center;
-  border-radius: 8px;
-  background: rgba(138, 107, 255, .16);
-  border: 1px solid rgba(138, 107, 255, .35);
+  border-radius: 0;
+  background: rgba(185, 177, 166, .16);
+  border: 1px solid rgba(185, 177, 166, .35);
   color: var(--arc-gold);
   font-size: 15px;
   line-height: 1;
@@ -704,9 +704,9 @@
 .app[data-tab="puzzles"] .pz-feedback__msg {
   margin: 0;
   padding: 11px 12px;
-  border-radius: 10px;
+  border-radius: 0;
   border-left-width: 4px;
-  background: rgba(10, 7, 20, .6);
+  background: rgba(11, 13, 16, .6);
   font-family: var(--f-sans, "Geologica", sans-serif);
   font-size: 12.5px;
   font-weight: 500;
@@ -714,21 +714,21 @@
 }
 
 .app[data-tab="puzzles"] .pz-feedback__msg.is-good {
-  border-color: rgba(125, 255, 203, .55);
-  color: #b9ffe6;
-  background: rgba(125, 255, 203, .08);
+  border-color: rgba(149, 205, 183, .55);
+  color: #bee0d3;
+  background: rgba(149, 205, 183, .08);
 }
 
 .app[data-tab="puzzles"] .pz-feedback__msg.is-bad {
-  border-color: rgba(255, 122, 217, .55);
-  color: #ffc2ec;
-  background: rgba(255, 122, 217, .08);
+  border-color: rgba(211, 158, 136, .55);
+  color: #e1dad2;
+  background: rgba(211, 158, 136, .08);
 }
 
 .app[data-tab="puzzles"] .pz-feedback__msg.is-near {
-  border-color: rgba(255, 211, 106, .55);
-  color: #ffe6ad;
-  background: rgba(255, 211, 106, .08);
+  border-color: rgba(215, 191, 142, .55);
+  color: #d7bf8e;
+  background: rgba(215, 191, 142, .08);
 }
 
 .app[data-tab="puzzles"] .pz-feedback__msg::before {
@@ -738,7 +738,7 @@
 .app[data-tab="puzzles"] .pz-why {
   margin: 0;
   padding: 2px 2px 0;
-  color: #cfc5e6;
+  color: #d8d3cb;
   font-size: 12px;
   line-height: 1.55;
 }
@@ -771,7 +771,7 @@
   min-height: 48px;
   padding: 10px 18px;
   border: 1px solid transparent;
-  border-radius: 12px;
+  border-radius: 0;
   font-family: var(--f-sans, "Geologica", sans-serif);
   font-size: 12.5px;
   font-weight: 700;
@@ -803,58 +803,58 @@
 }
 
 .app[data-tab="puzzles"] .pz-btn--primary {
-  color: #04150f;
-  border-color: #b6ffe3;
-  background: linear-gradient(180deg, #9bffdd, #38e6ab);
-  box-shadow: 0 4px 0 #0d7a5c, 0 0 22px rgba(125, 255, 203, .3);
+  color: #08110d;
+  border-color: #bcdfd1;
+  background: linear-gradient(180deg, #aad7c5, #67b797);
+  box-shadow: 0 4px 0 #2b5c48, 0 0 22px rgba(149, 205, 183, .3);
 }
 
 .app[data-tab="puzzles"] .pz-btn--primary:hover {
   filter: brightness(1.06);
-  box-shadow: 0 5px 0 #0d7a5c, 0 0 28px rgba(125, 255, 203, .45);
+  box-shadow: 0 5px 0 #2b5c48, 0 0 28px rgba(149, 205, 183, .45);
 }
 
 .app[data-tab="puzzles"] .pz-btn--primary:active {
-  box-shadow: 0 2px 0 #0d7a5c;
+  box-shadow: 0 2px 0 #2b5c48;
 }
 
 .app[data-tab="puzzles"] .pz-btn--secondary {
-  color: #f3ecff;
-  border-color: rgba(138, 107, 255, .55);
-  background: linear-gradient(180deg, #2c2054, #1a1234);
-  box-shadow: 0 4px 0 rgba(5, 3, 12, .9);
+  color: #f3f1ef;
+  border-color: rgba(185, 177, 166, .55);
+  background: linear-gradient(180deg, #313843, #1d2229);
+  box-shadow: 0 4px 0 rgba(6, 7, 9, .9);
 }
 
 .app[data-tab="puzzles"] .pz-btn--secondary:hover {
   border-color: var(--arc-cyan);
-  background: linear-gradient(180deg, #352668, #201641);
+  background: linear-gradient(180deg, #323f51, #252a32);
 }
 
 .app[data-tab="puzzles"] .pz-btn--ghost {
-  color: #d9cff4;
-  border-color: rgba(138, 107, 255, .38);
-  background: rgba(18, 13, 34, .82);
-  box-shadow: 0 3px 0 rgba(5, 3, 12, .75);
+  color: #e2ded8;
+  border-color: rgba(185, 177, 166, .38);
+  background: rgba(20, 23, 27, .82);
+  box-shadow: 0 3px 0 rgba(6, 7, 9, .75);
 }
 
 .app[data-tab="puzzles"] .pz-btn--ghost:hover {
-  color: #fff;
-  border-color: rgba(125, 255, 203, .55);
-  background: rgba(30, 22, 54, .95);
+  color: #fcfbfb;
+  border-color: rgba(149, 205, 183, .55);
+  background: rgba(32, 37, 44, .95);
 }
 
 .app[data-tab="puzzles"] .pz-btn--danger {
-  color: #200014;
-  border-color: #ffc0ef;
-  background: linear-gradient(180deg, #ff9ce2, #ff5fbf);
-  box-shadow: 0 4px 0 #9c2470, 0 0 24px rgba(255, 122, 217, .32);
+  color: #0e1012;
+  border-color: #e0d9d1;
+  background: linear-gradient(180deg, #d39e88, #d39e88);
+  box-shadow: 0 4px 0 #7b4f3c, 0 0 24px rgba(211, 158, 136, .32);
 }
 
 .app[data-tab="puzzles"] .pz-btn--safe {
-  color: #022017;
-  border-color: #b6ffe3;
-  background: linear-gradient(180deg, #9bffdd, #43e6b0);
-  box-shadow: 0 4px 0 #0d7a5c, 0 0 24px rgba(125, 255, 203, .28);
+  color: #0b1712;
+  border-color: #bcdfd1;
+  background: linear-gradient(180deg, #aad7c5, #6ebb9c);
+  box-shadow: 0 4px 0 #2b5c48, 0 0 24px rgba(149, 205, 183, .28);
 }
 
 .app[data-tab="puzzles"] .pz-btn--sm {
@@ -898,7 +898,7 @@
 /* ---------- Details ---------- */
 
 .app[data-tab="puzzles"] .pz-details {
-  border-top: 1px solid rgba(138, 107, 255, .22);
+  border-top: 1px solid rgba(185, 177, 166, .22);
   padding-top: 10px;
 }
 
@@ -908,7 +908,7 @@
   gap: 7px;
   min-height: 32px;
   padding: 4px 2px;
-  color: #b9aed1;
+  color: #c2bbb1;
   font-family: var(--f-mono, "Martian Mono", monospace);
   font-size: 9px;
   font-weight: 700;
@@ -934,15 +934,15 @@
 }
 
 .app[data-tab="puzzles"] .pz-details__summary:hover {
-  color: #fff;
+  color: #fcfbfb;
 }
 
 .app[data-tab="puzzles"] .pz-details__specs {
   margin-top: 6px;
   padding: 10px;
-  border-radius: 10px;
-  border: 1px solid rgba(138, 107, 255, .22);
-  background: rgba(10, 7, 20, .5);
+  border-radius: 0;
+  border: 1px solid rgba(185, 177, 166, .22);
+  background: rgba(11, 13, 16, .5);
 }
 
 /* ---------- Empty / loading states ---------- */
@@ -955,10 +955,10 @@
   max-width: 560px;
   margin: 24px auto;
   padding: 26px 20px;
-  border-radius: 16px;
-  border: 1px dashed rgba(138, 107, 255, .45);
-  background: rgba(18, 13, 34, .8);
-  color: #d9cff4;
+  border-radius: 0;
+  border: 1px dashed rgba(185, 177, 166, .45);
+  background: rgba(20, 23, 27, .8);
+  color: #e2ded8;
   font-family: var(--f-mono, "Martian Mono", monospace);
   font-size: 11px;
   letter-spacing: .06em;
@@ -968,8 +968,8 @@
   width: 22px;
   height: 22px;
   flex: none;
-  border-radius: 50%;
-  border: 2px solid rgba(125, 255, 203, .25);
+  border-radius: 0;
+  border: 2px solid rgba(149, 205, 183, .25);
   border-top-color: var(--arc-cyan);
   animation: pzSpin 0.8s linear infinite;
 }
@@ -987,14 +987,14 @@
   max-width: 640px;
   margin-inline: auto;
   padding: clamp(22px, 4vw, 38px);
-  border-radius: 18px;
-  border: 1px solid rgba(138, 107, 255, .42);
+  border-radius: 0;
+  border: 1px solid rgba(185, 177, 166, .42);
   border-top: 2px solid var(--arc-gold);
   background:
-    radial-gradient(120% 90% at 100% 0%, rgba(255, 122, 217, .16), transparent 55%),
-    radial-gradient(90% 80% at 0% 100%, rgba(125, 255, 203, .1), transparent 55%),
-    linear-gradient(180deg, rgba(29, 20, 52, .97), rgba(11, 8, 22, .98));
-  box-shadow: 0 6px 0 rgba(5, 3, 12, .85), 0 22px 50px rgba(0, 0, 0, .4);
+    radial-gradient(120% 90% at 100% 0%, rgba(211, 158, 136, .16), transparent 55%),
+    radial-gradient(90% 80% at 0% 100%, rgba(149, 205, 183, .1), transparent 55%),
+    linear-gradient(180deg, rgba(30, 35, 42, .97), rgba(13, 15, 17, .98));
+  box-shadow: 0 6px 0 rgba(6, 7, 9, .85), 0 22px 50px rgba(0, 0, 0, .4);
 }
 
 .app[data-tab="puzzles"] .empty-state.pz-empty::before {
@@ -1007,10 +1007,10 @@
   place-items: center;
   width: 64px;
   height: 64px;
-  border-radius: 18px;
-  border: 1px solid rgba(255, 211, 106, .5);
-  background: radial-gradient(circle at 35% 30%, rgba(255, 122, 217, .3), rgba(10, 7, 20, .92) 74%);
-  box-shadow: 0 0 22px rgba(255, 122, 217, .24), inset 0 0 12px rgba(255, 211, 106, .12);
+  border-radius: 0;
+  border: 1px solid rgba(215, 191, 142, .5);
+  background: radial-gradient(circle at 35% 30%, rgba(211, 158, 136, .3), rgba(11, 13, 16, .92) 74%);
+  box-shadow: 0 0 22px rgba(211, 158, 136, .24), inset 0 0 12px rgba(215, 191, 142, .12);
   font-size: 32px;
   line-height: 1;
   animation: pzFloat 3.2s ease-in-out infinite;
@@ -1026,17 +1026,17 @@
 
 .app[data-tab="puzzles"] .pz-empty .empty-state__title {
   margin: 0;
-  color: #fff5c7;
+  color: #d7bf8e;
   font-family: var(--f-display, "Grenze Gotisch", serif);
   font-size: clamp(2rem, 5vw, 2.9rem);
   font-weight: 700;
   line-height: .95;
-  text-shadow: 0 0 24px rgba(255, 211, 106, .18);
+  text-shadow: 0 0 24px rgba(215, 191, 142, .18);
 }
 
 .app[data-tab="puzzles"] .pz-empty .empty-state__text {
   margin: 0;
-  color: #cfc5e6;
+  color: #d8d3cb;
   font-size: 13px;
   line-height: 1.6;
 }
@@ -1052,10 +1052,10 @@
   align-items: baseline;
   gap: 5px;
   padding: 6px 10px;
-  border-radius: 999px;
-  border: 1px solid rgba(138, 107, 255, .35);
-  background: rgba(10, 7, 20, .6);
-  color: #cfc5e6;
+  border-radius: 0;
+  border: 1px solid rgba(185, 177, 166, .35);
+  background: rgba(11, 13, 16, .6);
+  color: #d8d3cb;
   font-family: var(--f-mono, "Martian Mono", monospace);
   font-size: 9px;
   letter-spacing: .04em;
@@ -1111,7 +1111,7 @@
 
   .app[data-tab="puzzles"] .pz-board-plate {
     padding: 7px;
-    border-radius: 13px;
+    border-radius: 0;
   }
 
   .app[data-tab="puzzles"] .pz-stat {
@@ -1123,7 +1123,7 @@
     width: 24px;
     height: 24px;
     font-size: 13px;
-    border-radius: 7px;
+    border-radius: 0;
   }
 
   .app[data-tab="puzzles"] .pz-stat__k {
@@ -1137,7 +1137,7 @@
 
   .app[data-tab="puzzles"] .pz-rail {
     padding: 12px;
-    border-radius: 15px;
+    border-radius: 0;
     gap: 11px;
   }
 
