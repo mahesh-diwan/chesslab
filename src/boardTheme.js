@@ -12,6 +12,7 @@ export const CLASS_COLORS = {
   Best: "var(--best)",
   Excellent: "var(--excellent)",
   Good: "var(--good)",
+  Tricky: "var(--tricky)",
   Book: "var(--book)",
   Inaccuracy: "var(--inaccuracy)",
   Mistake: "var(--mistake)",
@@ -45,6 +46,11 @@ export const CLASS_META = {
     glyph: "✓",
     label: "Good",
     note: "A solid move. The position stays on course.",
+  },
+  Tricky: {
+    glyph: "!?",
+    label: "Tricky",
+    note: "A tricky move. It sets a hard problem, even if not perfect.",
   },
   Book: {
     glyph: "▤",

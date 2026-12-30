@@ -7,6 +7,7 @@ import {
   moveAccuracyPercent,
   classifyMoveV2,
 } from "./grading.js";
+import { detectMoveMotifs } from "./motifs.js";
 import { OPENING_LINES } from "./openings.js";
 
 export { cpToWinRate, classifyMove };
@@ -271,6 +272,63 @@ function classifyLegacy(
   return base;
 }
 
+function isSimpleRecapture(move, prevMove) {
+  return !!move?.captured && !!prevMove?.captured && move.to === prevMove.to;
+}
+
+function isRetreatLike(move, prevMove) {
+  return (
+    !!prevMove &&
+    move?.from === prevMove?.to &&
+    move?.to === prevMove?.from &&
+    !move?.captured
+  );
+}
+
+function computeTricky({
+  fenBefore,
+  fenAfter,
+  move,
+  prevMove,
+  givesCheck,
+  givesCheckmate,
+  sacrifice,
+  playedBest,
+  isBestEquivalent,
+  expectedLoss,
+}) {
+  if (playedBest || isBestEquivalent) return false;
+  if (isSimpleRecapture(move, prevMove)) return false;
+  if (isRetreatLike(move, prevMove)) return false;
+  const band =
+    expectedLoss < 2
+      ? "Excellent"
+      : expectedLoss < 5
+        ? "Good"
+        : expectedLoss < 10
+          ? "Inaccuracy"
+          : expectedLoss < 20
+            ? "Mistake"
+            : "Blunder";
+  if (band !== "Good" && band !== "Inaccuracy") return false;
+
+  let motifs = [];
+  try {
+    const uci = `${move.from}${move.to}${move.promotion ?? ""}`;
+    motifs = detectMoveMotifs(fenBefore, uci, { fenAfter }) || [];
+  } catch {
+    motifs = [];
+  }
+  const tactical =
+    motifs.includes("fork") ||
+    motifs.includes("pin") ||
+    motifs.includes("discoveredAttack") ||
+    motifs.includes("skewer");
+  const forcingOrMaterial =
+    !!move?.captured || sacrifice || givesCheck || givesCheckmate;
+  return tactical && forcingOrMaterial;
+}
+
 function computeMoveVerdict({
   move,
   before,
@@ -287,6 +345,8 @@ function computeMoveVerdict({
   plyIndex,
   verified,
   engineNodes,
+  tricky = false,
+  opponentPrevDrop = false,
 }) {
   const whiteWinBefore = cpToWinRate(before.score);
   const whiteWinAfter = cpToWinRate(afterEval.score);
@@ -319,6 +379,9 @@ function computeMoveVerdict({
 
   const missedMateInOne = !!(mateInOne && move.san !== mateInOne && !givesCheckmate);
   const cpLoss = Math.max(0, (isWhite ? before.score : -before.score) - (isWhite ? afterEval.score : -afterEval.score));
+  const onlyGoodMove =
+    (pvGapWin ?? 0) >= 18 ||
+    (before?.second != null && (pvGapWin ?? 0) >= 20);
 
   const result = classifyMoveV2({
     playedBest,
@@ -344,7 +407,9 @@ function computeMoveVerdict({
     missedMateInOne,
     mateInOne: mateInOne ?? null,
     givesCheckmate,
-    onlyGoodMove: (pvGapWin ?? 0) >= 18,
+    onlyGoodMove,
+    tricky,
+    opponentPrevDrop: opponentPrevDrop && expectedLoss >= 10 && (pvGapWin ?? 0) >= 18,
   });
 
   let classification = result.grade;
@@ -535,6 +600,29 @@ export function reclassifyAfterVerification(
   const afterEval = { score: afterScore, mate: afterMate };
   const move = reconstructMove(entry);
 
+  let givesCheck = false;
+  try {
+    const afterChess = new Chess(entry.fenAfter);
+    givesCheck = !afterChess.isCheckmate() && afterChess.isCheck();
+  } catch {
+    givesCheck = false;
+  }
+  const provisionalExpectedLoss = forced
+    ? 0
+    : expectedPointsLoss(beforeScore, afterScore, isWhite, entry.rating ?? DEFAULT_RATING);
+  const tricky = computeTricky({
+    fenBefore: entry.fenBefore,
+    fenAfter: entry.fenAfter,
+    move,
+    prevMove: null,
+    givesCheck,
+    givesCheckmate,
+    sacrifice: playedBest && sacrifice,
+    playedBest,
+    isBestEquivalent: playedBest,
+    expectedLoss: provisionalExpectedLoss,
+  });
+
   const verdict = computeMoveVerdict({
     move,
     before,
@@ -551,6 +639,8 @@ export function reclassifyAfterVerification(
     plyIndex: Number.isFinite(ply) ? ply : (entry.moveNumber - 1) * 2 + (isWhite ? 0 : 1),
     verified: true,
     engineNodes: (entry.engineNodes ?? DEFAULT_FIRST_PASS_NODES) + DEFAULT_VERIFY_NODES,
+    tricky,
+    opponentPrevDrop: false,
   });
 
   return {
@@ -605,6 +695,9 @@ export async function analyzeGame(client, pgn, options = {}, onProgress) {
 
   const game = new Chess();
   const analysis = [];
+  let prevMove = null;
+  let prevExpectedLoss = 0;
+  let prevWasBigSwing = false;
 
   for (let i = 0; i < moves.length; i++) {
     checkAborted(signal);
@@ -639,7 +732,27 @@ export async function analyzeGame(client, pgn, options = {}, onProgress) {
     const playedBest =
       !!bestMove && bestMove.slice(0, 4) === `${move.from}${move.to}`;
     const givesCheckmate = game.isCheckmate();
+    const givesCheck = !givesCheckmate && game.isCheck();
     const sacrifice = playedBest && isSacrifice(fenAfter, move.to);
+
+    // provisional expectedLoss for tricky heuristic
+    const provisionalExpectedLoss = forced
+      ? 0
+      : expectedPointsLoss(before.score, afterEval.score, isWhite, rating);
+    const provisionalBestOrEquiv = playedBest; // conservative; full equiv computed in verdict
+    const tricky = computeTricky({
+      fenBefore,
+      fenAfter,
+      move,
+      prevMove,
+      givesCheck,
+      givesCheckmate,
+      sacrifice,
+      playedBest,
+      isBestEquivalent: provisionalBestOrEquiv,
+      expectedLoss: provisionalExpectedLoss,
+    });
+    const opponentPrevDrop = prevWasBigSwing;
 
     const verdict = computeMoveVerdict({
       move,
@@ -657,7 +770,8 @@ export async function analyzeGame(client, pgn, options = {}, onProgress) {
       plyIndex: i,
       verified: false,
       engineNodes: firstPassEngineNodes,
-      rating,
+      tricky,
+      opponentPrevDrop,
     });
 
     analysis.push({
@@ -692,6 +806,9 @@ export async function analyzeGame(client, pgn, options = {}, onProgress) {
       rating,
     });
 
+    prevWasBigSwing = verdict.expectedLoss >= 15;
+    prevExpectedLoss = verdict.expectedLoss;
+    prevMove = move;
     onProgress?.({ stage: "scan", done: i + 1, total: moves.length });
   }
 

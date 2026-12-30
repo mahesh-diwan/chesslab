@@ -258,6 +258,14 @@ export function classifyMoveV2(input = {}) {
     return out("Miss", "missed-opportunity");
   }
 
+  // Tricky (approx): Good/Inaccuracy that sets a hard tactical problem.
+  if (input.tricky === true) {
+    const band = ordinaryGrade(expectedLoss);
+    if (band === "Good" || band === "Inaccuracy") {
+      return out("Tricky", "tricky");
+    }
+  }
+
   // Ordinary EP bands.
   const grade = ordinaryGrade(expectedLoss);
   const reasonMap = {

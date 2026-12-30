@@ -499,6 +499,43 @@ describe("reclassifyAfterVerification", () => {
     expect(downgraded.classification).not.toBe("Brilliant");
     expect(downgraded.bestMove).toBe("d1d3");
   });
+
+  it("classifies a tactical non-best Good/Inaccuracy as Tricky (approx)", () => {
+    const fenBefore = "r3k3/8/8/3N4/8/8/8/4K3 w - - 0 1";
+    const chess = new Chess(fenBefore);
+    const move = chess.move({ from: "d5", to: "c7" }); // Nc7+ fork
+    const fenAfter = chess.fen();
+    const entry = {
+      moveNumber: 1,
+      san: move.san,
+      color: "w",
+      from: move.from,
+      to: move.to,
+      fenBefore,
+      fenAfter,
+      evalBefore: 100,
+      evalAfter: 0,
+      bestMove: "d5e3",
+      secondMove: null,
+      winRateLoss: 0,
+      classification: "Inaccuracy",
+      mateBefore: null,
+      mateAfter: null,
+      mateInOne: null,
+      legalCount: new Chess(fenBefore).moves().length,
+      onlyMoveGap: 0,
+    };
+
+    const updated = reclassifyAfterVerification(entry, {
+      searchBefore: { bestMove: "d5e3", score: 100, mate: null, second: null },
+      evalAfter: { score: 0, mate: null }, // ~9 EP loss => Inaccuracy band
+      sans: [move.san],
+      ply: 0,
+    });
+
+    expect(updated.classification).toBe("Tricky");
+    expect(updated.reason).toBe("tricky");
+  });
 });
 
 describe("abort handling", () => {

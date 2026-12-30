@@ -603,19 +603,19 @@ export default function Lab({ engine }) {
         <span className="section-head__meta">{modeLabel} · {turnLabel} to move</span>
       </div>
 
-      <div className="lab-layout" style={{ display: "grid", gridTemplateColumns: "minmax(280px, min(72vw, 560px)) minmax(260px, 1fr)", gap: "1rem", alignItems: "start" }}>
+      <div className="lab-layout">
         <div className="lab-board-col">
-          <div className="board-meta" style={{ display: "flex", gap: "0.5rem", alignItems: "center", marginBottom: "0.5rem", flexWrap: "wrap" }}>
+          <div className="board-meta lab-board-meta">
             <span className="micro">Position</span>
             <span className="board-meta__readout">{mode === "analyse" ? (engineStatus === "searching" ? "Engine searching…" : "Free analysis") : "Edit board"}</span>
-            <div style={{ marginLeft: "auto", display: "flex", gap: "0.35rem" }}>
+            <div className="lab-board-meta__actions">
               <button type="button" className={`plaque plaque--line plaque--sm${mode === "analyse" ? " is-active" : ""}`} aria-pressed={mode === "analyse"} onClick={() => { setMode("analyse"); setEditError(""); clearMessages(); setSelectedSquare(null); }}>Analyse</button>
               <button type="button" className={`plaque plaque--line plaque--sm${mode === "edit" ? " is-active" : ""}`} aria-pressed={mode === "edit"} onClick={() => { setMode("edit"); setSelectedSquare(null); clearMessages(); }}>Edit</button>
             </div>
           </div>
 
-          <div className="board-stage" style={{ display: "grid", gridTemplateColumns: "24px minmax(0, 1fr)", gap: "0.5rem", alignItems: "stretch" }}>
-            <div className="eval-bar" role="img" aria-label={`Evaluation ${evalLabel}`} style={{ minHeight: 280 }}>
+          <div className="board-stage lab-board-stage">
+            <div className="eval-bar lab-eval-bar" role="img" aria-label={`Evaluation ${evalLabel}`}>
               <span className="eval-bar__fill" style={{ height: `${evalPercent}%` }} />
               <span className="eval-bar__mid" aria-hidden="true" />
             </div>
@@ -624,7 +624,7 @@ export default function Lab({ engine }) {
             </div>
           </div>
 
-          <div style={{ display: "flex", gap: "0.4rem", flexWrap: "wrap", marginTop: "0.75rem" }}>
+          <div className="lab-board-controls">
             <button type="button" className="plaque plaque--line plaque--sm" onClick={handleFlip}>Flip</button>
             <button type="button" className="plaque plaque--line plaque--sm" onClick={handleReset}>Reset</button>
             {mode === "analyse" && (
@@ -636,24 +636,24 @@ export default function Lab({ engine }) {
           </div>
 
           {(notice || copyFallback) && (
-            <div style={{ marginTop: "0.6rem" }}>
+            <div className="lab-copy-block">
               {notice && <p className="note" role="status">{notice}</p>}
               {copyFallback && (
-                <textarea className="field field--area" rows={2} readOnly value={copyFallback} aria-label="Copy fallback" style={{ width: "100%", marginTop: "0.35rem" }} />
+                <textarea className="field field--area lab-copy-fallback" rows={2} readOnly value={copyFallback} aria-label="Copy fallback" />
               )}
             </div>
           )}
         </div>
 
-        <div className="lab-side" style={{ display: "grid", gap: "0.9rem" }}>
+        <div className="lab-side">
           <div className="panel-head">
             <span className="micro">{mode === "analyse" ? "Engine" : "Editor"}</span>
             <span className="panel-head__meta">{mode === "analyse" ? `Depth 14 · 3 lines · ${evalLabel}` : "FEN editor"}</span>
           </div>
 
           {mode === "analyse" ? (
-            <div style={{ display: "grid", gap: "0.75rem" }}>
-              <div className="analysis-lines" aria-label="Engine lines" style={{ display: "grid", gap: "0.45rem" }}>
+            <div className="lab-panel-body">
+              <div className="analysis-lines lab-lines" aria-label="Engine lines">
                 {engineLines.length === 0 ? (
                   <p className="load-hint">{engineStatus === "searching" ? "Searching position…" : engine ? "No engine lines yet." : "Engine starting…"}</p>
                 ) : (
@@ -665,15 +665,14 @@ export default function Lab({ engine }) {
                       <button
                         key={`${line.multipv ?? index}-${index}-${line.move ?? "line"}`}
                         type="button"
-                        className="game-row"
-                        style={{ textAlign: "left", width: "100%", display: "grid", gridTemplateColumns: "auto auto 1fr", gap: "0.5rem", alignItems: "baseline" }}
+                        className="game-row lab-line-btn"
                         onClick={() => first && playUci(first)}
                         disabled={!first}
                         aria-label={`Play engine line ${line.multipv ?? index + 1}`}
                       >
-                        <span className="micro" style={{ minWidth: "2.5rem" }}>{formatEval(line.score, line.mate)}</span>
+                        <span className="micro lab-line-score">{formatEval(line.score, line.mate)}</span>
                         <span className="micro">{line.multipv ?? index + 1}.</span>
-                        <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>
+                        <span className="lab-line-pv">
                           {pvText || first || "—"}
                         </span>
                       </button>
@@ -684,36 +683,35 @@ export default function Lab({ engine }) {
 
               <div>
                 <span className="micro">Move history</span>
-                <div style={{ marginTop: "0.35rem", minHeight: "2.2rem", padding: "0.5rem 0", borderTop: "1px solid var(--line)", borderBottom: "1px solid var(--line)", fontSize: "0.92rem", lineHeight: 1.6 }}>
-                  {pgnPreview || <span style={{ color: "var(--ink-muted)" }}>No moves yet.</span>}
+                <div className="lab-history-block">
+                  {pgnPreview || <span className="lab-history-empty">No moves yet.</span>}
                 </div>
-                <p className="load-hint" style={{ marginTop: "0.35rem" }}>Click a line to play its first move. Back undoes.</p>
+                <p className="load-hint lab-history-hint">Click a line to play its first move. Back undoes.</p>
               </div>
             </div>
           ) : (
-            <div style={{ display: "grid", gap: "0.75rem" }}>
+            <div className="lab-panel-body">
               <div>
                 <span className="micro">Piece palette</span>
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(6, minmax(0, 1fr))", gap: "0.35rem", marginTop: "0.4rem" }}>
+                <div className="lab-palette-grid">
                   {PALETTE.map((p) => {
                     const selected = !editTool?.erase && editTool?.type === p.type && editTool?.color === p.color;
                     return (
                       <button
                         key={p.label}
                         type="button"
-                        className={`plaque plaque--line plaque--sm${selected ? " is-active" : ""}`}
+                        className={`plaque plaque--line plaque--sm lab-palette-btn${selected ? " is-active" : ""}`}
                         aria-pressed={selected}
                         aria-label={p.label}
                         title={p.label}
                         onClick={() => { setEditTool({ type: p.type, color: p.color }); setEditError(""); }}
-                        style={{ fontSize: "1.2rem", lineHeight: 1, padding: "0.45rem 0.2rem" }}
                       >
                         {p.glyph}
                       </button>
                     );
                   })}
                 </div>
-                <div style={{ marginTop: "0.4rem" }}>
+                <div className="lab-eraser-row">
                   <button
                     type="button"
                     className={`plaque plaque--line plaque--sm${editTool?.erase ? " is-active" : ""}`}
@@ -728,13 +726,13 @@ export default function Lab({ engine }) {
 
               <div>
                 <span className="micro">Side to move</span>
-                <div className="segmented segmented--sm" role="group" aria-label="Side to move" style={{ marginTop: "0.4rem" }}>
+                <div className="segmented segmented--sm lab-turn-row" role="group" aria-label="Side to move">
                   <button type="button" className={turn === "w" ? "is-active" : ""} aria-pressed={turn === "w"} onClick={() => handleSideToMove("w")}>White</button>
                   <button type="button" className={turn === "b" ? "is-active" : ""} aria-pressed={turn === "b"} onClick={() => handleSideToMove("b")}>Black</button>
                 </div>
               </div>
 
-              <div style={{ display: "flex", gap: "0.4rem", flexWrap: "wrap" }}>
+              <div className="lab-edit-actions">
                 <button type="button" className="plaque plaque--line plaque--sm" onClick={handleStartPosition}>Start position</button>
                 <button type="button" className="plaque plaque--line plaque--sm" onClick={handleClearBoard}>Clear board</button>
                 <button type="button" className="plaque plaque--sun plaque--sm" onClick={handleAnalyseThis}>Analyse this position</button>
@@ -745,15 +743,14 @@ export default function Lab({ engine }) {
           <div>
             <span className="micro">FEN</span>
             <textarea
-              className="field field--area"
+              className="field field--area lab-fen-input"
               rows={3}
               value={fenInput}
               onChange={(e) => setFenInput(e.target.value)}
               aria-label="FEN"
               spellCheck="false"
-              style={{ width: "100%", marginTop: "0.35rem" }}
             />
-            <div style={{ marginTop: "0.4rem", display: "flex", gap: "0.4rem", flexWrap: "wrap" }}>
+            <div className="lab-fen-actions">
               <button type="button" className="plaque plaque--line plaque--sm" onClick={handleApplyFenInput}>Load FEN</button>
               <button type="button" className="plaque plaque--line plaque--sm" onClick={() => { setFenInput(fen); setEditError(""); }}>Use current</button>
             </div>
@@ -763,7 +760,7 @@ export default function Lab({ engine }) {
 
           <div className="note">
             <span className="micro">Lab note</span>
-            <p style={{ marginTop: "0.35rem" }}>
+            <p className="lab-note-text">
               {mode === "analyse"
                 ? "Moves are legal for the side to move. Engine uses local Stockfish depth 14, three lines."
                 : "Place or erase pieces. Castling and en passant clear on edits. Both kings must remain."}
@@ -771,12 +768,6 @@ export default function Lab({ engine }) {
           </div>
         </div>
       </div>
-
-      <style>{`
-        @media (max-width: 980px) {
-          .lab-layout { grid-template-columns: 1fr !important; }
-        }
-      `}</style>
     </>
   );
 }

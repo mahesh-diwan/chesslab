@@ -25,6 +25,7 @@ import {
   getPunishTarget,
 } from "../services/blunderDrills";
 import { searchPosition } from "../services/analyzer";
+import { explainReason } from "../services/reviewModel";
 
 function pad(n) {
   return String(n).padStart(2, "0");
@@ -121,23 +122,26 @@ export default function Puzzles({
         </span>
       </div>
 
-      <div className="segmented segmented--sm" role="group" aria-label="Puzzle mode" style={{ marginBottom: "1rem" }}>
-        <button
-          type="button"
-          className={mode === "mistakes" ? "is-active" : ""}
-          aria-pressed={mode === "mistakes"}
-          onClick={() => setMode("mistakes")}
-        >
-          Mistake deck
-        </button>
-        <button
-          type="button"
-          className={mode === "blunder" ? "is-active" : ""}
-          aria-pressed={mode === "blunder"}
-          onClick={() => setMode("blunder")}
-        >
-          Spot the blunder
-        </button>
+      <div className="puzzle-mode-switch">
+        <span className="micro puzzle-mode-switch__label">Mode</span>
+        <div className="segmented segmented--sm puzzle-mode-switch__control" role="group" aria-label="Puzzle mode">
+          <button
+            type="button"
+            className={mode === "mistakes" ? "is-active" : ""}
+            aria-pressed={mode === "mistakes"}
+            onClick={() => setMode("mistakes")}
+          >
+            Mistake deck
+          </button>
+          <button
+            type="button"
+            className={mode === "blunder" ? "is-active" : ""}
+            aria-pressed={mode === "blunder"}
+            onClick={() => setMode("blunder")}
+          >
+            Spot the blunder
+          </button>
+        </div>
       </div>
 
       {mode === "mistakes" ? (
@@ -161,6 +165,8 @@ function MistakeDeck({ onGoReview }) {
   const [solvedFen, setSolvedFen] = useState(null);
   const [hadWrong, setHadWrong] = useState(false);
   const [answered, setAnswered] = useState(false);
+  const [attemptSquare, setAttemptSquare] = useState(null); // { from, to }
+  const [solutionSquare, setSolutionSquare] = useState(null); // { from, to }
   const seenPersistedRef = useRef(new Set());
 
   async function refresh(loadDay = true) {
@@ -234,6 +240,8 @@ function MistakeDeck({ onGoReview }) {
     setSolvedFen(null);
     setHadWrong(false);
     setAnswered(false);
+    setAttemptSquare(null);
+    setSolutionSquare(null);
   }
 
   function goNext() {
@@ -282,6 +290,8 @@ function MistakeDeck({ onGoReview }) {
     }
     if (!move) return false;
 
+    setAttemptSquare({ from: sourceSquare, to: targetSquare });
+
     if (move.san === card.playedSan) {
       setHadWrong(true);
       playUiSound("error");
@@ -302,6 +312,9 @@ function MistakeDeck({ onGoReview }) {
 
     if (isBest) {
       setSolvedFen(chess.fen());
+      const bestFrom = hasBest ? String(card.bestMove).slice(0, 2) : sourceSquare;
+      const bestTo = hasBest ? String(card.bestMove).slice(2, 4) : targetSquare;
+      setSolutionSquare({ from: bestFrom, to: bestTo });
       const result = hadWrong ? "missed" : "solved";
       setFeedback({
         kind: hadWrong ? "near" : "good",
@@ -321,6 +334,13 @@ function MistakeDeck({ onGoReview }) {
   async function handleReveal() {
     if (!card || answered) return;
     const bestSan = uciToSan(card.fen, card.bestMove);
+    const hasBest = card.bestMove && card.bestMove !== "(none)";
+    if (hasBest) {
+      setSolutionSquare({
+        from: String(card.bestMove).slice(0, 2),
+        to: String(card.bestMove).slice(2, 4),
+      });
+    }
     setFeedback({
       kind: "bad",
       text: bestSan ? `Answer: ${bestSan}. Marked for review.` : "Answer unavailable. Marked for review.",
@@ -329,6 +349,33 @@ function MistakeDeck({ onGoReview }) {
   }
 
   const bestSan = card ? uciToSan(card.fen, card.bestMove) : null;
+  const squareStyles = {};
+  if (attemptSquare?.from) {
+    squareStyles[attemptSquare.from] = {
+      backgroundColor: "rgba(206, 94, 50, 0.24)",
+      boxShadow: "inset 0 0 0 2px rgba(206, 94, 50, 0.55)",
+    };
+  }
+  if (attemptSquare?.to) {
+    squareStyles[attemptSquare.to] = {
+      backgroundColor: "rgba(206, 94, 50, 0.30)",
+      boxShadow: "inset 0 0 0 2px rgba(206, 94, 50, 0.55)",
+    };
+  }
+  if (solutionSquare?.from) {
+    squareStyles[solutionSquare.from] = {
+      ...(squareStyles[solutionSquare.from] || {}),
+      backgroundColor: "rgba(61, 143, 106, 0.28)",
+      boxShadow: "inset 0 0 0 2px rgba(61, 143, 106, 0.72)",
+    };
+  }
+  if (solutionSquare?.to) {
+    squareStyles[solutionSquare.to] = {
+      ...(squareStyles[solutionSquare.to] || {}),
+      backgroundColor: "rgba(61, 143, 106, 0.38)",
+      boxShadow: "inset 0 0 0 2px rgba(61, 143, 106, 0.72)",
+    };
+  }
   const boardOptions = card
     ? {
         ...BOARD_STYLE,
@@ -336,10 +383,14 @@ function MistakeDeck({ onGoReview }) {
         allowDragging: !solvedFen && !answered,
         allowDrawingArrows: false,
         onPieceDrop: handlePieceDrop,
+        squareStyles,
       }
     : null;
   const side = card ? card.fen?.split(" ")[1] : "w";
   const verdictColor = card ? CLASS_COLORS[card.classification] ?? "var(--ink-muted)" : "var(--ink-muted)";
+  const whyText = card
+    ? explainReason(card.reason, { classification: card.classification, san: card.playedSan })
+    : "";
   if (loading) {
     return <p className="rail-note">Loading mistake deck…</p>;
   }
@@ -417,17 +468,23 @@ function MistakeDeck({ onGoReview }) {
           Find the best move for {side === "w" ? "White" : "Black"}.
         </p>
 
-        {feedback ? (
-          <p className={`feedback is-${feedback.kind}`} role="status">
-            {feedback.text}
-          </p>
-        ) : (
-          <p className="rail-note">
-            Drag a piece on the board. The move you played back then is not the answer.
-          </p>
-        )}
-
-        {notice ? <p className="feedback is-bad" role="status">{notice}</p> : null}
+        <div className="puzzle-feedback-slot" aria-live="polite">
+          {feedback ? (
+            <p className={`feedback is-${feedback.kind}`} role="status">
+              {feedback.text}
+            </p>
+          ) : (
+            <p className="rail-note puzzle-feedback-slot__hint">
+              Drag a piece on the board. The move you played back then is not the answer.
+            </p>
+          )}
+          {answered ? (
+            <p className="rail-note puzzle-why">
+              <span className="puzzle-why__label">Why:</span> {whyText}
+            </p>
+          ) : null}
+          {notice ? <p className="feedback is-bad" role="status">{notice}</p> : null}
+        </div>
 
         <div className="rail-specs">
           <div className="spec">
@@ -515,6 +572,7 @@ function SpotBlunder({ engine, onGoReview }) {
   const [punishFeedback, setPunishFeedback] = useState(null);
   const [punishFen, setPunishFen] = useState(null);
   const [punishSolved, setPunishSolved] = useState(false);
+  const [punishAttempt, setPunishAttempt] = useState(null); // { from, to }
 
   useEffect(() => {
     let alive = true;
@@ -554,6 +612,7 @@ function SpotBlunder({ engine, onGoReview }) {
     setPunishFeedback(null);
     setPunishFen(null);
     setPunishSolved(false);
+    setPunishAttempt(null);
   }
 
   function goNext() {
@@ -629,6 +688,8 @@ function SpotBlunder({ engine, onGoReview }) {
     }
     if (!move) return false;
 
+    setPunishAttempt({ from: sourceSquare, to: targetSquare });
+
     const target = punishTarget.bestMove;
     const targetSan = punishTarget.bestSan || uciToSan(item.fenAfter, target);
     const isMatch = targetSan
@@ -651,6 +712,39 @@ function SpotBlunder({ engine, onGoReview }) {
   if (item && !punishStage) {
     for (const sq of [item.playedFrom, item.playedTo]) {
       if (sq) squareStyles[sq] = { backgroundColor: "rgba(206, 94, 50, 0.24)" };
+    }
+  }
+  if (item && punishStage) {
+    if (punishAttempt?.from) {
+      squareStyles[punishAttempt.from] = {
+        backgroundColor: "rgba(206, 94, 50, 0.24)",
+        boxShadow: "inset 0 0 0 2px rgba(206, 94, 50, 0.55)",
+      };
+    }
+    if (punishAttempt?.to) {
+      squareStyles[punishAttempt.to] = {
+        backgroundColor: "rgba(206, 94, 50, 0.30)",
+        boxShadow: "inset 0 0 0 2px rgba(206, 94, 50, 0.55)",
+      };
+    }
+    const sol = punishTarget?.bestMove;
+    if (sol && (punishSolved || punishAttempt)) {
+      const from = String(sol).slice(0, 2);
+      const to = String(sol).slice(2, 4);
+      if (from) {
+        squareStyles[from] = {
+          ...(squareStyles[from] || {}),
+          backgroundColor: "rgba(61, 143, 106, 0.28)",
+          boxShadow: "inset 0 0 0 2px rgba(61, 143, 106, 0.72)",
+        };
+      }
+      if (to) {
+        squareStyles[to] = {
+          ...(squareStyles[to] || {}),
+          backgroundColor: "rgba(61, 143, 106, 0.38)",
+          boxShadow: "inset 0 0 0 2px rgba(61, 143, 106, 0.72)",
+        };
+      }
     }
   }
 
@@ -726,25 +820,34 @@ function SpotBlunder({ engine, onGoReview }) {
             : "Was this move safe?"}
         </p>
 
-        {!punishStage && !result ? (
-          <p className="rail-note">
-            Position shown after the played move. Judge the move, then answer.
-          </p>
-        ) : null}
+        <div className="puzzle-feedback-slot" aria-live="polite">
+          {!punishStage && !result ? (
+            <p className="rail-note puzzle-feedback-slot__hint">
+              Position shown after the played move. Judge the move, then answer.
+            </p>
+          ) : null}
 
-        {result && !punishStage ? (
-          <p className={`feedback is-${result.correct ? "good" : "bad"}`} role="status">
-            {result.text}
-          </p>
-        ) : null}
+          {result && !punishStage ? (
+            <p className={`feedback is-${result.correct ? "good" : "bad"}`} role="status">
+              {result.text}
+            </p>
+          ) : null}
 
-        {punishLoading ? <p className="rail-note" role="status">Finding punish line…</p> : null}
-        {punishFeedback ? (
-          <p className={`feedback is-${punishFeedback.kind}`} role="status">
-            {punishFeedback.text}
-          </p>
-        ) : null}
-        {notice ? <p className="feedback is-bad" role="status">{notice}</p> : null}
+          {result && !punishStage && item?.kind === "blunder" ? (
+            <p className="rail-note puzzle-why">
+              <span className="puzzle-why__label">Why:</span>{" "}
+              {explainReason(item?.reason, { classification: item?.classification, san: item?.playedSan })}
+            </p>
+          ) : null}
+
+          {punishLoading ? <p className="rail-note" role="status">Finding punish line…</p> : null}
+          {punishFeedback ? (
+            <p className={`feedback is-${punishFeedback.kind}`} role="status">
+              {punishFeedback.text}
+            </p>
+          ) : null}
+          {notice ? <p className="feedback is-bad" role="status">{notice}</p> : null}
+        </div>
 
         <div className="rail-specs">
           <div className="spec">

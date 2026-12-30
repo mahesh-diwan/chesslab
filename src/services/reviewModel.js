@@ -12,6 +12,7 @@ const REASON_TEXT = {
   forced: "Forced move: only legal option.",
   excellent: "Excellent, accurate move.",
   good: "Good, solid move.",
+  tricky: "Tricky move: set a hard tactical problem.",
   inaccuracy: "Inaccuracy: a small slip.",
   mistake: "Mistake: lost significant advantage.",
   blunder: "Blunder: a serious error.",
@@ -23,6 +24,7 @@ const CLASSIFICATION_FALLBACK = {
   Best: "Best move.",
   Excellent: "Excellent move.",
   Good: "Good move.",
+  Tricky: "Tricky move.",
   Book: "Book move.",
   Inaccuracy: "Inaccuracy.",
   Mistake: "Mistake.",
@@ -58,6 +60,7 @@ function momentKind(move) {
   if (reason === "missed-opportunity" || reason === "missed-tactic") return "missed-opportunity";
   if (reason === "brilliant" || cls === "Brilliant") return "brilliant";
   if (reason === "great-only-move" || reason === "great-punish" || cls === "Great") return "great";
+  if (reason === "tricky" || cls === "Tricky") return "tricky";
   if (cls === "Blunder") return "blunder";
   if (cls === "Miss") return "missed-opportunity";
   if (cls === "Mistake") return "mistake";
@@ -70,6 +73,7 @@ const KIND_LABEL = {
   "missed-opportunity": "Missed chance",
   brilliant: "Brilliant",
   great: "Great",
+  tricky: "Tricky",
   blunder: "Blunder",
   mistake: "Mistake",
   best: "Best",
@@ -81,8 +85,9 @@ const KIND_PRIORITY = {
   brilliant: 2,
   "missed-opportunity": 3,
   great: 4,
-  mistake: 5,
-  best: 6,
+  tricky: 5,
+  mistake: 6,
+  best: 7,
 };
 
 export function keyMoments(analysis) {

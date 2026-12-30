@@ -16,6 +16,7 @@ describe("explainReason", () => {
     expect(explainReason("forced", {})).toMatch(/forced|only legal/i);
     expect(explainReason("excellent", {})).toMatch(/excellent|accurate/i);
     expect(explainReason("good", {})).toMatch(/good|solid/i);
+    expect(explainReason("tricky", {})).toMatch(/tricky|hard|tactical/i);
     expect(explainReason("inaccuracy", {})).toMatch(/inaccura/i);
     expect(explainReason("mistake", {})).toMatch(/mistake/i);
     expect(explainReason("blunder", {})).toMatch(/blunder/i);
@@ -24,6 +25,7 @@ describe("explainReason", () => {
   it("falls back to classification when reason missing", () => {
     expect(explainReason(undefined, { classification: "Blunder" })).toMatch(/blunder/i);
     expect(explainReason("", { classification: "Best" })).toMatch(/best/i);
+    expect(explainReason(undefined, { classification: "Tricky" })).toMatch(/tricky/i);
     expect(explainReason(null, { san: "Qh5" })).toMatch(/Qh5|move/i);
   });
 
@@ -69,6 +71,15 @@ describe("keyMoments", () => {
     expect(kinds).toContain("great");
     const indices = moments.map((m) => m.index);
     expect(indices).toEqual([...indices].sort((a, b) => a - b));
+  });
+
+  it("includes Tricky moments", () => {
+    const moments = keyMoments([
+      { san: "e4", classification: "Book", reason: "book" },
+      { san: "Nc7+", classification: "Tricky", reason: "tricky" },
+      { san: "Kf8", classification: "Best", reason: "best" },
+    ]);
+    expect(moments.some((m) => m.kind === "tricky" && m.index === 1)).toBe(true);
   });
 
   it("keeps list small (max 8)", () => {

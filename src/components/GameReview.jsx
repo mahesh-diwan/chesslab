@@ -45,6 +45,7 @@ const TALLY_ORDER = [
   "Best",
   "Excellent",
   "Good",
+  "Tricky",
   "Book",
   "Inaccuracy",
   "Mistake",
@@ -239,6 +240,8 @@ function EvalGraph({ points, total, ply, onJump }) {
           y2={H / 2}
           className="eval-graph__mid"
         />
+        <text x="3" y="9" className="eval-graph__axis">+</text>
+        <text x="3" y={H - 4} className="eval-graph__axis">−</text>
         <polygon
           points={`0,${H} ${coords.join(" ")} ${W},${H}`}
           className="eval-graph__area"
@@ -1159,10 +1162,10 @@ export default function GameReview({
             />
           </div>
 
-          <label className="load-pgn" style={{ gap: 6 }}>
+          <label className="load-pgn load-pgn--rating">
             <span className="micro">Your rating (optional, anchors estimate)</span>
             <input
-              className="field"
+              className="field field--rating"
               type="number"
               min="100"
               max="3500"
@@ -1171,7 +1174,6 @@ export default function GameReview({
               onChange={(e) => setPlayerRating(e.target.value)}
               placeholder="e.g. 1200"
               aria-label="Player rating"
-              style={{ maxWidth: 180 }}
             />
           </label>
 
@@ -1286,7 +1288,7 @@ export default function GameReview({
             </button>
           )}
 
-          <div className="load-sub" style={{ marginTop: "0.75rem" }}>
+          <div className="load-sub load-sub--spaced">
             <span className="micro">Saved games</span>
             <span className="panel-head__meta">{archive.length}</span>
           </div>
@@ -1296,7 +1298,7 @@ export default function GameReview({
           ) : (
             <ul className="game-list" aria-label="Saved games">
               {archive.slice(0, 8).map((g) => (
-                <li key={g.id} style={{ display: "grid", gridTemplateColumns: "1fr auto", gap: "0.35rem", alignItems: "start" }}>
+                <li key={g.id} className="archive-row">
                   <button
                     type="button"
                     className={`game-row${lastArchiveId === g.id ? " is-active" : ""}`}
@@ -1334,7 +1336,7 @@ export default function GameReview({
             >
               {explore.on ? `Explore: ${(explore.sans || []).join(" ") || "make a move"}` : readout}
             </span>
-            <div style={{ marginLeft: "auto", display: "flex", gap: "0.4rem" }}>
+            <div className="board-meta__actions">
               <button type="button" className="plaque plaque--line plaque--sm" onClick={() => setShowProgress((v) => !v)} aria-expanded={showProgress} aria-label="Open progress">
                 Progress
               </button>
@@ -1372,18 +1374,21 @@ export default function GameReview({
               </div>
             ) : hasAnalysis ? (
               <div className="board-stage">
-                <div
-                  className="eval-bar"
-                  role="img"
-                  aria-label={`Evaluation ${formatEval(evalCp)}`}
-                >
-                  <span
-                    className="eval-bar__fill"
-                    style={{ height: `${whiteWin}%` }}
-                  />
-                  <span className="eval-bar__mid" aria-hidden="true" />
+                <div className="eval-bar-wrap">
+                  <div
+                    className="eval-bar"
+                    role="img"
+                    aria-label={`Evaluation ${formatEval(evalCp)}`}
+                  >
+                    <span
+                      className="eval-bar__fill"
+                      style={{ height: `${whiteWin}%` }}
+                    />
+                    <span className="eval-bar__mid" aria-hidden="true" />
+                  </div>
+                  <span className="eval-bar__label" aria-hidden="true">{formatEval(evalCp)}</span>
                 </div>
-                <div className="board-wrap" style={{ position: "relative" }}>
+                <div className="board-wrap">
                   <Chessboard options={boardOptions} />
                   {settings.showClassOnBoard && activeMove && !retry && (() => {
                     const sq = activeMove.to;
@@ -1533,7 +1538,7 @@ export default function GameReview({
                   title="Explore moves from this position"
                   aria-pressed={explore.on}
                 >
-                  <span className="transport__glyph" aria-hidden="true" style={{fontSize:11,fontWeight:700}}>EXP</span>
+                  <span className="transport__glyph transport__glyph--label" aria-hidden="true">EXP</span>
                 </button>
                 <button
                   type="button"
@@ -1562,7 +1567,7 @@ export default function GameReview({
                 {` · ${total} plies`}
               </span>
             </div>
-            {openingName && <p className="note" style={{ marginTop: 0 }}>Opening: <strong>{openingName}</strong></p>}
+            {openingName && <p className="note note--flush">Opening: <strong>{openingName}</strong></p>}
 
             <EvalGraph
               points={graphPoints}
@@ -1604,7 +1609,7 @@ export default function GameReview({
                           : "—"}
                       </span>
                     </div>
-                    <div className="summary-row__meta" style={{ fontSize: "0.78rem", opacity: 0.85, display: "flex", gap: "0.75rem", flexWrap: "wrap" }}>
+                    <div className="summary-row__stats">
                       <span>ACPL {typeof m?.acpl === "number" ? m.acpl.toFixed(1) : "—"}</span>
                       <span>{(() => {
                         const pr = Number(playerRating);
@@ -1675,10 +1680,29 @@ export default function GameReview({
                     </div>
                   </div>
                   <p className="move-card__note">{reasonText}</p>
+                  <div className="move-compare" aria-label="Played versus best move">
+                    <div className="move-compare__row">
+                      <span className="move-compare__k">Played</span>
+                      <span className="move-compare__v">{activeMove.san}</span>
+                      {playedIsBest && <span className="move-compare__tag is-good">best</span>}
+                    </div>
+                    {!playedIsBest && bestSan && (
+                      <div className="move-compare__row">
+                        <span className="move-compare__k">Best</span>
+                        <span className="move-compare__v">{bestSan}{activeMove.bestMove && activeMove.bestMove !== "(none)" ? "" : ""}</span>
+                      </div>
+                    )}
+                    {!playedIsBest && activeMove.secondMove && activeMove.secondMove !== activeMove.bestMove && (
+                      <div className="move-compare__row move-compare__row--muted">
+                        <span className="move-compare__k">Alt</span>
+                        <span className="move-compare__v">{bestMoveSan(activeMove.fenBefore, activeMove.secondMove) ?? activeMove.secondMove}</span>
+                      </div>
+                    )}
+                  </div>
                   {settings.showMotifNotes && activeMotifs?.chips?.length > 0 && (
-                    <div className="move-card__motifs" style={{ display: "flex", gap: "0.35rem", flexWrap: "wrap", marginBottom: "0.25rem" }}>
+                    <div className="move-card__motifs">
                       {activeMotifs.chips.map((chip) => (
-                        <span key={chip} className="spec-chip" style={{ fontSize: "0.72rem", padding: "0.1rem 0.4rem", border: "1px solid var(--line, #ccc)", borderRadius: 999 }}>{chip}</span>
+                        <span key={chip} className="motif-chip">{chip}</span>
                       ))}
                     </div>
                   )}
@@ -1782,24 +1806,36 @@ export default function GameReview({
             </div>
 
             {moments.length > 0 && (
-              <div className="key-moments" style={{ marginTop: "0.5rem" }}>
-                <div className="panel-head" style={{ marginBottom: "0.35rem" }}>
+              <div className="key-moments">
+                <div className="panel-head key-moments__head">
                   <span className="micro">Key moments</span>
                   <span className="panel-head__meta">{moments.length}</span>
                 </div>
-                <div style={{ display: "flex", gap: "0.35rem", flexWrap: "wrap" }}>
-                  {moments.map((m) => (
-                    <button
-                      key={`${m.index}-${m.kind}`}
-                      type="button"
-                      className="spec-chip"
-                      style={{ fontSize: "0.72rem", padding: "0.2rem 0.5rem", border: "1px solid var(--line, #ccc)", borderRadius: 999, cursor: "pointer", background: "transparent", color: "inherit" }}
-                      onClick={() => goTo(m.index + 1)}
-                      title={`Jump to ply ${m.index + 1}`}
-                    >
-                      {m.label}
-                    </button>
-                  ))}
+                <div className="key-moments__list">
+                  {moments.map((m) => {
+                    const dotColor =
+                      m.kind === "brilliant" ? CLASS_COLORS.Brilliant :
+                      m.kind === "great" ? CLASS_COLORS.Great :
+                      m.kind === "tricky" ? CLASS_COLORS.Tricky :
+                      m.kind === "blunder" ? CLASS_COLORS.Blunder :
+                      m.kind === "mistake" ? CLASS_COLORS.Mistake :
+                      m.kind === "missed-opportunity" ? CLASS_COLORS.Miss :
+                      m.kind === "missed-mate" ? CLASS_COLORS.Blunder :
+                      "var(--ink-muted)";
+                    return (
+                      <button
+                        key={`${m.index}-${m.kind}`}
+                        type="button"
+                        className="key-moment-chip"
+                        style={{ "--moment-color": dotColor }}
+                        onClick={() => goTo(m.index + 1)}
+                        title={`Jump to ply ${m.index + 1}`}
+                      >
+                        <span className="key-moment-chip__dot" aria-hidden="true" />
+                        <span className="key-moment-chip__label">{m.label}</span>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             )}

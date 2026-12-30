@@ -363,3 +363,30 @@ describe("classifyMoveV2 perspective guards", () => {
     expect(r.grade).toBe("Best");
   });
 });
+
+describe("classifyMoveV2 tricky", () => {
+  it("marks Good-range tricky move as Tricky", () => {
+    const r = classifyMoveV2({ playedBest: false, expectedLoss: 3, tricky: true });
+    expect(r.grade).toBe("Tricky");
+    expect(r.reason).toBe("tricky");
+  });
+
+  it("marks Inaccuracy-range tricky move as Tricky", () => {
+    const r = classifyMoveV2({ playedBest: false, expectedLoss: 7, tricky: true });
+    expect(r.grade).toBe("Tricky");
+    expect(r.reason).toBe("tricky");
+  });
+
+  it("does not override Mistake/Blunder with Tricky", () => {
+    expect(classifyMoveV2({ playedBest: false, expectedLoss: 12, tricky: true }).grade).toBe("Mistake");
+    expect(classifyMoveV2({ playedBest: false, expectedLoss: 25, tricky: true }).grade).toBe("Blunder");
+  });
+
+  it("does not override Best/Great/Brilliant/Forced/Book/Miss", () => {
+    expect(classifyMoveV2({ playedBest: true, expectedLoss: 0, tricky: true }).grade).toBe("Best");
+    expect(classifyMoveV2({ isForced: true, expectedLoss: 2, tricky: true }).grade).toBe("Forced");
+    expect(classifyMoveV2({ isBook: true, expectedLoss: 1, tricky: true }).grade).toBe("Book");
+    expect(classifyMoveV2({ missedMateInOne: true, expectedLoss: 2, tricky: true }).grade).toBe("Miss");
+    expect(classifyMoveV2({ playedBest: true, expectedLoss: 0, tricky: true, verified: true, sacrifice: true, winBefore: 60, winAfter: 80 }).grade).toBe("Brilliant");
+  });
+});
