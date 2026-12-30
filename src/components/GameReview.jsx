@@ -409,6 +409,15 @@ export default function GameReview({
   const activeCellRef = useRef(null);
   const boardRef = useRef(null);
   const fileRef = useRef(null);
+
+  const loadRef = useRef(null);
+  const movesRef = useRef(null);
+  useEffect(() => {
+    if (window.innerWidth > 900) {
+      if (loadRef.current) loadRef.current.open = true;
+      if (movesRef.current) movesRef.current.open = true;
+    }
+  }, []);
   const abortRef = useRef(null);
   const settingsRef = useRef(settings);
   const archiveRef = useRef(archive);
@@ -1181,7 +1190,7 @@ export default function GameReview({
             />
           </div>
 
-          <details className="load-pgn load-secondary">
+          <details ref={loadRef} className="load-pgn load-secondary">
             <summary className="micro">Paste PGN / options</summary>
             <label className="load-pgn load-pgn--rating load-secondary__field">
               <span className="micro">Your rating (optional, anchors estimate)</span>
@@ -1887,7 +1896,7 @@ export default function GameReview({
               </div>
             )}
 
-            <details className="move-list-disclosure">
+            <details ref={movesRef} className="move-list-disclosure">
               <summary className="panel-head panel-head--moves move-list-disclosure__summary">
                 <span className="micro">Moves</span>
                 <span className="panel-head__meta">{pairs.length} moves</span>

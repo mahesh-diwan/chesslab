@@ -168,6 +168,10 @@ export default function Lab({ engine }) {
   const [editError, setEditError] = useState("");
   const [notice, setNotice] = useState("");
   const [copyFallback, setCopyFallback] = useState("");
+  const setupRef = useRef(null);
+  useEffect(() => {
+    if (window.innerWidth > 900 && setupRef.current) setupRef.current.open = true;
+  }, []);
   const [engineLines, setEngineLines] = useState([]);
   const [engineBest, setEngineBest] = useState(null);
   const [engineStatus, setEngineStatus] = useState("idle");
@@ -772,7 +776,7 @@ export default function Lab({ engine }) {
             )}
           </div>
 
-          <details className="compact-details lab-setup-details">
+          <details ref={setupRef} className="compact-details lab-setup-details">
             <summary className="compact-details__summary">
               <span className="micro">Position setup</span>
               <span className="compact-details__hint">FEN, orientation, side</span>
