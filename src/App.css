@@ -846,21 +846,21 @@
 
 .board-stage {
   display: grid;
-  grid-template-columns: 34px minmax(0, 1fr);
+  grid-template-columns: 12px minmax(0, 1fr);
   align-items: stretch;
   gap: 10px;
 }
 
 .eval-bar-wrap {
   position: relative;
-  width: 34px;
-  min-width: 34px;
+  width: 12px;
+  min-width: 12px;
 }
 
 .eval-bar {
   position: absolute;
   inset: 0;
-  width: 34px;
+  width: 12px;
   overflow: hidden;
   background: color-mix(in srgb, var(--jasper) 42%, #0a0a0a);
   border: 1px solid color-mix(in srgb, var(--accent, var(--ink)) 32%, var(--vein));
