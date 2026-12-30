@@ -372,6 +372,8 @@ export default function GameReview({
   autoReview,
   onAutoReviewHandled,
   onTrainMistakes,
+  onGameEvent,
+  gamification = null,
 }) {
   const [username, setUsername] = useState("");
   const [currentPly, setCurrentPly] = useState(0);
@@ -902,6 +904,7 @@ export default function GameReview({
       setFlipped(Boolean(settingsRef.current.flipDefault));
       setRetry(null);
       setPlaying(false);
+      onGameEvent?.("game_analyzed");
     } catch (e) {
       if (e?.name === "AbortError" || controller.signal.aborted) return;
       setError(
@@ -985,12 +988,14 @@ export default function GameReview({
     const bestFrom = best?.slice(0, 2);
     const bestTo = best?.slice(2, 4);
     if (sourceSquare === bestFrom && targetSquare === bestTo) {
+      onGameEvent?.("mistake_retry_correct");
+      playUiSound("success");
       setRetry({
         fen: chess.fen(),
         solved: true,
         feedback: {
           kind: "good",
-          text: `Found it. ${bestSan ?? activeMove.bestMove} was the move.`,
+          text: `Found it. ${bestSan ?? activeMove.bestMove} was the move. +20 XP`,
         },
       });
       return true;
@@ -1114,7 +1119,7 @@ export default function GameReview({
     : "var(--ink-faint)";
   const runDepth = lastRun?.depth ?? depth;
   const primaryAction = canRetry
-    ? { key: "retry", label: "Retry this move", onClick: startRetry, disabled: false }
+    ? { key: "retry", label: "Retry (+20 XP)", onClick: startRetry, disabled: false }
     : mistakePlies.length > 0
       ? { key: "next-mistake", label: `Next mistake${mistakePlies.length ? ` (${mistakePlies.length})` : ""}`, onClick: () => jumpMistake(1), disabled: false }
       : analysedPgn
@@ -1688,6 +1693,15 @@ export default function GameReview({
                 Next mistake
                 {mistakePlies.length > 0 ? ` · ${mistakePlies.length}` : ""}
               </button>
+            </div>
+
+            <div className="arcade-mission">
+              <span className="arcade-mission__k">MISSION</span>
+              <p className="arcade-mission__title">{mistakePlies.length > 0 ? `Defeat ${mistakePlies.length} mistake${mistakePlies.length === 1 ? "" : "s"}` : "Clean game"}</p>
+              <p className="arcade-mission__sub">
+                Quest: {gamification?.quest?.progress ?? 0}/{gamification?.quest?.target ?? 3} fixed
+                <span className="arcade-reward">+15 XP review</span>
+              </p>
             </div>
 
             <div

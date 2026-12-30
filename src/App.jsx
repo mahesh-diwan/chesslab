@@ -5,6 +5,8 @@ import PlayEngine from "./components/PlayEngine";
 import Lab from "./components/Lab";
 import { BrandMark, IconLab, IconPlay, IconPuzzles, IconReview } from "./components/RailIcons";
 import { createEngineClient } from "./engine/stockfish";
+import { applyGamificationEvent, defaultGamificationState, xpIntoLevel, XP_PER_LEVEL } from "./services/gamification";
+import { loadGamification, saveGamification } from "./services/storage";
 import "./App.css";
 
 const TABS = [
@@ -14,7 +16,7 @@ const TABS = [
     label: "Game Review",
     short: "Review",
     icon: IconReview,
-    accent: "var(--sun)",
+    accent: "var(--arc-cyan)",
     title: "Review every move.",
     lead: "Load a game. Stockfish grades each move and surfaces the ones to fix.",
     specs: [
@@ -31,7 +33,7 @@ const TABS = [
     label: "Puzzles",
     short: "Puzzles",
     icon: IconPuzzles,
-    accent: "var(--sun)",
+    accent: "var(--arc-pink)",
     title: "Train your mistakes.",
     lead: "Drill positions from your own games. Repeat until the right move sticks.",
     specs: [
@@ -48,7 +50,7 @@ const TABS = [
     label: "Play Engine",
     short: "Play",
     icon: IconPlay,
-    accent: "var(--sun)",
+    accent: "var(--arc-lime)",
     title: "Play Stockfish.",
     lead: "Pick a side and rating. Finish the game, then send it to review.",
     specs: [
@@ -65,7 +67,7 @@ const TABS = [
     label: "Lab",
     short: "Lab",
     icon: IconLab,
-    accent: "var(--sun)",
+    accent: "var(--arc-gold)",
     title: "Analyse any position.",
     lead: "Edit the board, run engine lines, and copy the FEN or link.",
     specs: [
@@ -93,6 +95,8 @@ export default function App() {
   const [autoReview, setAutoReview] = useState(null);
   const [engineClient, setEngineClient] = useState(null);
   const [puzzlesMode, setPuzzlesMode] = useState("mistakes");
+  const [gamification, setGamification] = useState(() => defaultGamificationState());
+  const [lastReward, setLastReward] = useState(null);
 
   useEffect(() => {
     const instance = createEngineClient();
@@ -101,6 +105,33 @@ export default function App() {
       instance.terminate();
     };
   }, []);
+
+  useEffect(() => {
+    let alive = true;
+    loadGamification()
+      .then((saved) => {
+        if (!alive) return;
+        if (saved) setGamification((prev) => ({ ...prev, ...saved, level: saved.level || prev.level }));
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  function onGameEvent(event) {
+    setGamification((prev) => {
+      const { state, reward } = applyGamificationEvent(prev, event, new Date());
+      saveGamification(state).catch(() => {});
+      if (reward.totalXp > 0) {
+        const at = Date.now();
+        const payload = { ...reward, at };
+        setLastReward(payload);
+        setTimeout(() => setLastReward((r) => (r && r.at === at ? null : r)), 1800);
+      }
+      return state;
+    });
+  }
 
   const tab = TABS.find((t) => t.key === activeTab) ?? TABS[0];
 
@@ -156,6 +187,35 @@ export default function App() {
             </div>
           </div>
         </header>
+
+        <div className="hud shell" aria-label="Player progress">
+          <div className="hud-card hud-card--level">
+            <span className="hud-k">LVL</span>
+            <strong className="hud-v">{gamification.level}</strong>
+            <span className="hud-sub">{xpIntoLevel(gamification.xp)}/{XP_PER_LEVEL} XP</span>
+          </div>
+          <div className="hud-card hud-card--xp">
+            <span className="hud-k">XP</span>
+            <strong className="hud-v">{gamification.xp}</strong>
+            <div className="hud-bar" aria-hidden="true">
+              <span style={{ width: `${(xpIntoLevel(gamification.xp) / XP_PER_LEVEL) * 100}%` }} />
+            </div>
+          </div>
+          <div className="hud-card hud-card--streak">
+            <span className="hud-k">STREAK</span>
+            <strong className="hud-v">{gamification.streakDays}<span className="hud-unit">d</span></strong>
+            <span className="hud-sub">daily training</span>
+          </div>
+          <div className="hud-card hud-card--quest">
+            <span className="hud-k">DAILY QUEST</span>
+            <strong className="hud-v hud-v--quest">{gamification.quest.label}</strong>
+            <div className="hud-bar hud-bar--quest" aria-hidden="true">
+              <span style={{ width: `${(gamification.quest.progress / gamification.quest.target) * 100}%` }} />
+            </div>
+            <span className="hud-sub">{gamification.quest.progress}/{gamification.quest.target} {gamification.quest.claimed ? "· claimed +" + gamification.quest.rewardXp + "XP" : "· +" + gamification.quest.rewardXp + "XP"}</span>
+          </div>
+          {lastReward ? <div className="hud-reward" role="status">+{lastReward.totalXp} XP</div> : null}
+        </div>
 
         <main id="top">
           <section className="hero">
@@ -215,6 +275,8 @@ export default function App() {
                   setPuzzlesMode("mistakes");
                   setActiveTab("puzzles");
                 }}
+                onGameEvent={onGameEvent}
+                gamification={gamification}
               />
             )}
             {activeTab === "puzzles" && (
@@ -224,16 +286,21 @@ export default function App() {
                 onGoReview={() => setActiveTab("review")}
                 mode={puzzlesMode}
                 onModeChange={setPuzzlesMode}
+                onGameEvent={onGameEvent}
+                gamification={gamification}
               />
             )}
             {activeTab === "play" && (
               <PlayEngine
                 engine={engineClient}
                 onGameEnd={(gamePgn, meta) => {
+                  onGameEvent("game_completed");
                   setPgn(gamePgn);
                   setAutoReview({ pgn: gamePgn, meta });
                   setActiveTab("review");
                 }}
+                onGameEvent={onGameEvent}
+                gamification={gamification}
               />
             )}
             {activeTab === "lab" && <Lab engine={engineClient} />}

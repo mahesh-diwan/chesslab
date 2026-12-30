@@ -3224,3 +3224,187 @@ html,body,#root{overflow-x:hidden;}
 .board-col{scroll-margin-top:16px;}
 
 .work-col{scroll-margin-top:72px;}
+
+/* ===========================
+   ARCADE / RPG THEME
+   =========================== */
+.app {
+  --arc-bg: #090713;
+  --arc-bg2: #140d24;
+  --arc-panel: rgba(22, 16, 38, 0.92);
+  --arc-panel2: rgba(12, 9, 22, 0.96);
+  --arc-line: rgba(125, 255, 203, 0.22);
+  --arc-line2: rgba(255, 122, 217, 0.28);
+  --arc-cyan: #7dffcb;
+  --arc-pink: #ff7ad9;
+  --arc-gold: #ffd36a;
+  --arc-lime: #a8ff7a;
+  --arc-violet: #8a6bff;
+  --paper: #120d20;
+  --paper-raised: #17122a;
+  --ink: #f5efff;
+  --ink-muted: #b9aed1;
+  --vein: rgba(138, 107, 255, 0.28);
+  --vein-soft: rgba(138, 107, 255, 0.16);
+  --jade: var(--arc-cyan);
+  --jasper: #ff7a88;
+  --sun: var(--arc-gold);
+  background:
+    radial-gradient(900px 420px at 20% -10%, rgba(255, 122, 217, 0.16), transparent 60%),
+    radial-gradient(700px 360px at 85% 0%, rgba(125, 255, 203, 0.12), transparent 60%),
+    linear-gradient(180deg, var(--arc-bg2), var(--arc-bg) 38%, #06050b);
+}
+
+.rail-nav {
+  background: linear-gradient(180deg, #0d0918, #090713);
+  border-right: 1px solid rgba(255,122,217,0.2);
+  box-shadow: inset -1px 0 0 rgba(125,255,203,0.08);
+}
+.rail-tab.is-active {
+  background: rgba(125,255,203,0.08);
+  box-shadow: inset 3px 0 0 var(--arc-cyan), 0 0 0 1px rgba(125,255,203,0.14);
+}
+.rail-brand__name, .brand-name { color: #f6eeff; text-shadow: 0 0 18px rgba(138,107,255,.25); }
+.brand-tag { color: var(--arc-cyan); border-color: rgba(125,255,203,.3); background: rgba(125,255,203,.06); }
+.hero-kicker__tag { color: var(--arc-pink); }
+.hero-title { text-shadow: 0 0 28px rgba(138,107,255,.15); }
+.hero-chip.is-sun { color: #1a1400; background: var(--arc-gold); border-color: var(--arc-gold); }
+.hero-chip.is-jade { color: #001a12; background: var(--arc-cyan); border-color: var(--arc-cyan); }
+.hero-chip.is-lapis { color: #fff; background: #6d5cff; border-color: #8a7aff; }
+.hero-chip.is-amber { color: #1a0012; background: var(--arc-pink); border-color: var(--arc-pink); }
+
+/* HUD */
+.hud {
+  display: grid;
+  grid-template-columns: 120px 1fr 120px minmax(220px, 1.4fr) auto;
+  gap: 10px;
+  align-items: stretch;
+  margin: 0 auto 14px;
+}
+.hud-card {
+  background: linear-gradient(180deg, rgba(28,20,48,.96), rgba(14,10,26,.96));
+  border: 1px solid rgba(138,107,255,.35);
+  box-shadow: 0 0 0 1px rgba(255,122,217,.08), 0 10px 24px rgba(0,0,0,.25);
+  padding: 10px 12px;
+  min-width: 0;
+}
+.hud-k {
+  display: block;
+  font: 700 9px/1 "Martian Mono", monospace;
+  letter-spacing: .12em;
+  color: #cbb8ff;
+  margin-bottom: 6px;
+}
+.hud-v {
+  display: block;
+  font: 700 28px/1 "Grenze Gotisch", serif;
+  color: #fff5c7;
+  text-shadow: 0 0 16px rgba(255,211,106,.18);
+}
+.hud-v--quest { font: 700 16px/1.1 "Geologica", sans-serif; color: #f3ecff; text-shadow: none; margin-bottom: 8px; }
+.hud-unit { font-size: 14px; margin-left: 2px; color: var(--arc-cyan); }
+.hud-sub {
+  display: block;
+  margin-top: 6px;
+  font: 10px/1.2 "Martian Mono", monospace;
+  color: #b8aacd;
+}
+.hud-bar {
+  margin-top: 8px;
+  height: 8px;
+  background: rgba(255,255,255,.06);
+  border: 1px solid rgba(125,255,203,.25);
+  overflow: hidden;
+}
+.hud-bar span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, var(--arc-pink), var(--arc-cyan));
+  box-shadow: 0 0 10px rgba(125,255,203,.35);
+}
+.hud-bar--quest span { background: linear-gradient(90deg, var(--arc-gold), var(--arc-pink)); }
+.hud-reward {
+  align-self: center;
+  padding: 10px 12px;
+  font: 700 12px/1 "Martian Mono", monospace;
+  color: #001a12;
+  background: var(--arc-cyan);
+  border: 1px solid #b6ffe3;
+  box-shadow: 0 0 18px rgba(125,255,203,.35);
+  white-space: nowrap;
+}
+
+/* Arcade cards/buttons */
+.review-panel, .puzzle-board-panel, .puzzle-side, .play-card, .lab-panel, .setting-card, .decision-card, .next-move-card, .puzzle-feedback {
+  background: linear-gradient(180deg, rgba(24,18,42,.96), rgba(13,10,24,.96));
+  border-color: rgba(138,107,255,.28);
+  box-shadow: 0 0 0 1px rgba(255,122,217,.05), 0 12px 28px rgba(0,0,0,.22);
+}
+.action, .pgn-btn, .review-row, .setting-opt {
+  border-color: rgba(138,107,255,.35);
+}
+.action-primary, .pgn-btn--main {
+  background: linear-gradient(90deg, #19d98f, #7dffcb) !important;
+  color: #04150f !important;
+  border-color: #9fffdc !important;
+  box-shadow: 0 0 18px rgba(125,255,203,.22);
+  font-weight: 700;
+}
+.action-accent {
+  background: linear-gradient(90deg, #ff7ad9, #b06bff) !important;
+  color: #140816 !important;
+  border-color: #ffc0ef !important;
+}
+.eval-bar__fill { background: linear-gradient(180deg, #f2fff9, #7dffcb 65%) !important; }
+.eval-bar { border-color: rgba(255,122,217,.35) !important; }
+.move-tag, .verdict, .puzzle-banner {
+  border-color: rgba(255,122,217,.25);
+}
+.puzzle-banner--correct { color: var(--arc-cyan); }
+.puzzle-banner--wrong { color: #ff8ca0; }
+.game-hero .hero-title, .hero-title { letter-spacing: -.01em; }
+
+/* mission/boss card */
+.arcade-mission {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border: 1px solid rgba(255,122,217,.35);
+  background: linear-gradient(180deg, rgba(64,20,62,.35), rgba(18,12,28,.8));
+  box-shadow: inset 0 0 0 1px rgba(255,211,106,.08);
+}
+.arcade-mission__k {
+  display: block;
+  font: 700 9px/1 "Martian Mono", monospace;
+  letter-spacing: .14em;
+  color: var(--arc-pink);
+  margin-bottom: 6px;
+}
+.arcade-mission__title {
+  font: 700 20px/1.1 "Grenze Gotisch", serif;
+  color: #fff3bf;
+  margin: 0;
+}
+.arcade-mission__sub {
+  margin-top: 6px;
+  color: #d5cbe8;
+  font: 12px/1.4 "Geologica", sans-serif;
+}
+.arcade-reward {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 3px 6px;
+  font: 700 9px/1 "Martian Mono", monospace;
+  color: #001a12;
+  background: var(--arc-cyan);
+}
+
+@media (max-width: 1100px) {
+  .hud { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .hud-reward { grid-column: 1 / -1; justify-self: start; }
+}
+@media (max-width: 640px) {
+  .hud { grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+  .hud-card--quest { grid-column: 1 / -1; }
+  .hud-v { font-size: 24px; }
+  .hud-v--quest { font-size: 14px; }
+}

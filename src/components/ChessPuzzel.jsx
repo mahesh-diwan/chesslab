@@ -106,6 +106,8 @@ export default function Puzzles({
   onGoReview,
   mode: modeProp,
   onModeChange,
+  onGameEvent,
+  gamification = null,
 }) {
   const [modeLocal, setModeLocal] = useState("mistakes");
   const mode = modeProp ?? modeLocal;
@@ -153,7 +155,7 @@ export default function Puzzles({
   );
 }
 
-function MistakeDeck({ onGoReview }) {
+function MistakeDeck({ onGoReview, onGameEvent, gamification = null }) {
   const [allCards, setAllCards] = useState([]);
   const [dayStat, setDayStat] = useState({ count: 0, ids: [] });
   const [dayKey, setDayKey] = useState(() => localDayKey());
@@ -318,17 +320,22 @@ function MistakeDeck({ onGoReview }) {
       setSolutionSquare({ from: bestFrom, to: bestTo });
       const result = hadWrong ? "missed" : "solved";
       setSessionStreak((s) => (hadWrong ? 0 : s + 1));
+      playUiSound("success");
+      if (!hadWrong) onGameEvent?.("puzzle_correct");
+      else onGameEvent?.("mistake_retry_correct");
       setFeedback({
         kind: hadWrong ? "near" : "good",
         text: hadWrong
-          ? `Correct, after a miss. ${bestSan ?? move.san} was the move.`
-          : `Solved. ${bestSan ?? move.san} was the move.`,
+          ? `Correct, after a miss. ${bestSan ?? move.san} was the move. +20 XP`
+          : `Solved. ${bestSan ?? move.san} was the move. +10 XP`,
       });
       void commitReview(result);
       return true;
     }
 
     setHadWrong(true);
+    playUiSound("error");
+    onGameEvent?.("puzzle_wrong");
     setFeedback({ kind: "near", text: "Legal, but not the best. Look again." });
     return false;
   }
@@ -490,6 +497,15 @@ function MistakeDeck({ onGoReview }) {
           </p>
         </div>
 
+        <div className="arcade-mission">
+          <span className="arcade-mission__k">BOSS MISTAKE</span>
+          <p className="arcade-mission__title">{card ? `Fix ${card.playedSan || "this move"}` : "No boss loaded"}</p>
+          <p className="arcade-mission__sub">
+            Daily quest: {gamification?.quest?.progress ?? 0}/{gamification?.quest?.target ?? 3} fixed
+            <span className="arcade-reward">+10 XP</span>
+          </p>
+        </div>
+
         <div className="puzzle-action-card">
           <div className="puzzle-feedback-slot" aria-live="polite">
             {feedback ? (
@@ -589,7 +605,7 @@ function MistakeDeck({ onGoReview }) {
   );
 }
 
-function SpotBlunder({ engine, onGoReview }) {
+function SpotBlunder({ engine, onGoReview, onGameEvent, gamification = null }) {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [notice, setNotice] = useState("");
@@ -659,7 +675,14 @@ function SpotBlunder({ engine, onGoReview }) {
     setAnswer(choice);
     setResult(evalResult);
     setSessionStreak((s) => (evalResult.correct ? s + 1 : 0));
-    if (evalResult.correct) setSessionCorrect((n) => n + 1);
+    if (evalResult.correct) {
+      setSessionCorrect((n) => n + 1);
+      playUiSound("success");
+      onGameEvent?.("puzzle_correct");
+    } else {
+      playUiSound("error");
+      onGameEvent?.("puzzle_wrong");
+    }
     if (!recorded) {
       setRecorded(true);
       try {
@@ -863,6 +886,15 @@ function SpotBlunder({ engine, onGoReview }) {
             {punishStage
               ? "Find the punish. Drag the move that makes the blunder hurt."
               : "Was this move safe?"}
+          </p>
+        </div>
+
+        <div className="arcade-mission">
+          <span className="arcade-mission__k">BOSS CHECK</span>
+          <p className="arcade-mission__title">{item?.kind === "blunder" ? "Punish the blunder" : "Spot the trap"}</p>
+          <p className="arcade-mission__sub">
+            Daily quest: {gamification?.quest?.progress ?? 0}/{gamification?.quest?.target ?? 3}
+            <span className="arcade-reward">+10 XP</span>
           </p>
         </div>
 

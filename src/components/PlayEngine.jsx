@@ -99,7 +99,7 @@ function pgnDate() {
   return `${now.getFullYear()}.${String(now.getMonth() + 1).padStart(2, "0")}.${String(now.getDate()).padStart(2, "0")}`;
 }
 
-export default function PlayEngine({ engine, onGameEnd }) {
+export default function PlayEngine({ engine, onGameEnd, onGameEvent, gamification = null }) {
   const gameRef = useRef(null);
   if (!gameRef.current) gameRef.current = new Chess();
 
@@ -514,6 +514,14 @@ export default function PlayEngine({ engine, onGameEnd }) {
                 ))
               )}
             </div>
+          </div>
+
+          <div className="arcade-mission">
+            <span className="arcade-mission__k">ARENA</span>
+            <p className="arcade-mission__title">{gameOver ? "Battle complete" : "Face Stockfish"}</p>
+            <p className="arcade-mission__sub">
+              Win XP by finishing games. {gameOver ? <span className="arcade-reward">+10 XP</span> : <span className="arcade-reward">+10 XP on finish</span>}
+            </p>
           </div>
 
           <div className={`play-status-card${gameOver ? " is-over" : ""}${thinking ? " is-thinking" : ""}`} role="status" aria-live="polite">

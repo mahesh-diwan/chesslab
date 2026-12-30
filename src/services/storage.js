@@ -328,3 +328,16 @@ export async function recordBlunderDrill(correct) {
   await writeOne("training", { ...next, key: "blunderDrills" });
   return clone(next);
 }
+
+
+const GAMIFICATION_KEY = "gamification";
+
+export async function loadGamification() {
+  const row = await readOne("settings", GAMIFICATION_KEY);
+  return row && typeof row === "object" ? clone(row.value) : null;
+}
+
+export async function saveGamification(state) {
+  await writeOne("settings", { key: GAMIFICATION_KEY, value: clone(state) });
+  return clone(state);
+}
