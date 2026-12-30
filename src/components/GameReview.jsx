@@ -378,6 +378,7 @@ export default function GameReview({
   const [games, setGames] = useState([]);
   const [error, setError] = useState("");
   const [modeId, setModeId] = useState("quick");
+  const [playerRating, setPlayerRating] = useState("");
   const [lastRun, setLastRun] = useState(null);
   const [analysedPgn, setAnalysedPgn] = useState("");
   const [pgnInput, setPgnInput] = useState("");
