@@ -21,14 +21,27 @@ export function levelForXp(xp) {
   return Math.floor(Math.max(0, Number(xp) || 0) / XP_PER_LEVEL) + 1;
 }
 
+export const RANKS = [
+  { level: 1, title: "Pawn", icon: "♟", tint: "#cbb8ff" },
+  { level: 3, title: "Knight", icon: "♞", tint: "#7dd3ff" },
+  { level: 5, title: "Bishop", icon: "♝", tint: "#7dffcb" },
+  { level: 7, title: "Rook", icon: "♜", tint: "#8a6bff" },
+  { level: 9, title: "Queen", icon: "♛", tint: "#ff7ad9" },
+  { level: 15, title: "King", icon: "♚", tint: "#ffd36a" },
+];
+
 export function rankForLevel(level) {
   const lv = Math.max(1, Number(level) || 1);
-  if (lv >= 15) return { title: "King", icon: "♚", tint: "#ffd36a" };
-  if (lv >= 9) return { title: "Queen", icon: "♛", tint: "#ff7ad9" };
-  if (lv >= 7) return { title: "Rook", icon: "♜", tint: "#8a6bff" };
-  if (lv >= 5) return { title: "Bishop", icon: "♝", tint: "#7dffcb" };
-  if (lv >= 3) return { title: "Knight", icon: "♞", tint: "#7dd3ff" };
-  return { title: "Pawn", icon: "♟", tint: "#cbb8ff" };
+  let rank = RANKS[0];
+  for (const r of RANKS) {
+    if (lv >= r.level) rank = r;
+  }
+  return rank;
+}
+
+export function nextRank(level) {
+  const lv = Math.max(1, Number(level) || 1);
+  return RANKS.find((r) => r.level > lv) || null;
 }
 
 export function xpIntoLevel(xp) {
@@ -72,13 +85,18 @@ function normalize(state, now = new Date()) {
   const day = dayKey(now);
   const quest = s.quest && typeof s.quest === "object" ? s.quest : {};
   const sameDay = quest.day === day && quest.id === QUEST_ID;
+  const lastActiveDay = typeof s.lastActiveDay === "string" ? s.lastActiveDay : null;
+  const streakAlive =
+    lastActiveDay === day ||
+    (lastActiveDay !== null && lastActiveDay === prevDayKey(day));
+  const safeXp = Math.max(0, Number(s.xp) || 0);
   return {
     ...base,
     ...s,
-    xp: Math.max(0, Number(s.xp) || 0),
-    level: levelForXp(s.xp),
-    streakDays: Math.max(0, Number(s.streakDays) || 0),
-    lastActiveDay: typeof s.lastActiveDay === "string" ? s.lastActiveDay : null,
+    xp: safeXp,
+    level: levelForXp(safeXp),
+    streakDays: streakAlive ? Math.max(0, Number(s.streakDays) || 0) : 0,
+    lastActiveDay,
     quest: sameDay
       ? {
           ...makeQuest(day),
@@ -103,6 +121,19 @@ const EVENT_XP = {
   game_analyzed: 15,
   game_completed: 10,
 };
+
+export const XP_GUIDE = [
+  { key: "puzzle_correct", label: "Solve a puzzle", xp: EVENT_XP.puzzle_correct },
+  { key: "mistake_retry_correct", label: "Retry & find the best move", xp: EVENT_XP.mistake_retry_correct },
+  { key: "game_analyzed", label: "Analyze a game", xp: EVENT_XP.game_analyzed },
+  { key: "game_completed", label: "Finish a game vs engine", xp: EVENT_XP.game_completed },
+];
+
+export const QUEST_REWARD_XP = 50;
+
+export function normalizeGamificationState(state, now = new Date()) {
+  return normalize(state, now);
+}
 
 const ACTIVE_EVENTS = new Set([
   "puzzle_correct",

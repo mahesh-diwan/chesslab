@@ -1,0 +1,1414 @@
+/* ============================================================
+   Lab tab — Arcade Workshop / study lab
+   Scoped to .app[data-tab="lab"]; mobile-first.
+   ============================================================ */
+
+.app[data-tab="lab"] {
+  --lb-violet-line: rgba(138, 107, 255, 0.36);
+  --lb-panel-hi: rgba(34, 24, 64, 0.94);
+  --lb-panel-lo: rgba(11, 8, 22, 0.97);
+  --lb-gold-line: rgba(255, 211, 106, 0.55);
+  --lb-cyan-line: rgba(125, 255, 203, 0.45);
+  --lb-pink-line: rgba(255, 122, 217, 0.45);
+}
+
+/* ---------- section header ---------- */
+
+.app[data-tab="lab"] .section-head__name {
+  text-shadow: 0 0 22px rgba(255, 211, 106, 0.28);
+}
+
+.app[data-tab="lab"] .section-head__meta {
+  width: auto;
+  padding: 6px 11px;
+  border: 1px solid rgba(255, 122, 217, 0.35);
+  border-radius: 999px;
+  background: rgba(255, 122, 217, 0.08);
+  color: #ffd7f4;
+  font: 700 9.5px/1 "Martian Mono", monospace;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* ---------- layout ---------- */
+
+.app[data-tab="lab"] .lb-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+  min-width: 0;
+}
+
+.app[data-tab="lab"] .lb-board-col,
+.app[data-tab="lab"] .lb-side {
+  order: initial;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.app[data-tab="lab"] .lb-board-col {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.app[data-tab="lab"] .lb-side {
+  display: grid;
+  gap: 12px;
+}
+
+@media (min-width: 1024px) {
+  .app[data-tab="lab"] .lb-layout {
+    grid-template-columns: minmax(0, 600px) minmax(320px, 1fr);
+    gap: 18px;
+  }
+  .app[data-tab="lab"] .lb-board-col {
+    gap: 14px;
+  }
+}
+
+/* ---------- shared card chrome ---------- */
+
+.app[data-tab="lab"] .lb-stage,
+.app[data-tab="lab"] .lb-verdict,
+.app[data-tab="lab"] .lb-fen-card,
+.app[data-tab="lab"] .lb-side-card,
+.app[data-tab="lab"] .lb-details {
+  position: relative;
+  min-width: 0;
+  border: 1px solid var(--lb-violet-line);
+  border-radius: 16px;
+  background: linear-gradient(180deg, var(--lb-panel-hi), var(--lb-panel-lo));
+  box-shadow:
+    0 5px 0 rgba(4, 3, 10, 0.72),
+    0 16px 36px rgba(0, 0, 0, 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+
+.app[data-tab="lab"] .lb-kicker {
+  display: inline-block;
+  font: 700 9.5px/1.3 "Martian Mono", monospace;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--arc-gold);
+}
+
+.app[data-tab="lab"] .lb-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.app[data-tab="lab"] .lb-card-head__meta {
+  font: 700 9px/1 "Martian Mono", monospace;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #c9bdf0;
+}
+
+/* ---------- buttons ---------- */
+
+.app[data-tab="lab"] .lb-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid rgba(138, 107, 255, 0.42);
+  border-radius: 999px;
+  background: linear-gradient(180deg, #2a1f4e, #171029);
+  color: #f1ebff;
+  font: 600 11px/1 "Geologica", sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow:
+    0 3px 0 #090614,
+    0 6px 14px rgba(0, 0, 0, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.09);
+  transition:
+    transform 130ms cubic-bezier(0.2, 0, 0, 1),
+    box-shadow 130ms cubic-bezier(0.2, 0, 0, 1),
+    border-color 130ms linear,
+    background-color 130ms linear,
+    filter 130ms linear;
+}
+
+.app[data-tab="lab"] .lb-btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  border-color: var(--lb-cyan-line);
+  color: #ffffff;
+  box-shadow:
+    0 5px 0 #090614,
+    0 10px 20px rgba(0, 0, 0, 0.4),
+    0 0 18px rgba(125, 255, 203, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+.app[data-tab="lab"] .lb-btn:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #090614, inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.app[data-tab="lab"] .lb-btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: 0 3px 0 #090614;
+}
+
+.app[data-tab="lab"] .lb-btn--small {
+  min-height: 44px;
+  padding: 0 13px;
+  font-size: 10px;
+}
+
+.app[data-tab="lab"] .lb-btn--icon {
+  width: 44px;
+  padding: 0;
+  font-size: 18px;
+  letter-spacing: 0;
+  line-height: 1;
+}
+
+.app[data-tab="lab"] .lb-btn--ghost {
+  background: rgba(11, 8, 22, 0.6);
+  border-color: rgba(138, 107, 255, 0.3);
+  box-shadow: none;
+  color: #cdc2ea;
+}
+
+.app[data-tab="lab"] .lb-btn--ghost:hover:not(:disabled) {
+  box-shadow: 0 0 16px rgba(125, 255, 203, 0.12);
+}
+
+.app[data-tab="lab"] .lb-btn--primary {
+  border-color: #b8ffe6;
+  background: linear-gradient(180deg, #a8ffe2, #4fe1b1);
+  color: #04150f;
+  font-weight: 700;
+  box-shadow:
+    0 4px 0 #0d7a5c,
+    0 0 22px rgba(125, 255, 203, 0.3),
+    inset 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+
+.app[data-tab="lab"] .lb-btn--primary:hover:not(:disabled) {
+  filter: brightness(1.06);
+  border-color: #ffffff;
+  color: #04150f;
+  box-shadow:
+    0 6px 0 #0d7a5c,
+    0 0 28px rgba(125, 255, 203, 0.44),
+    inset 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+
+.app[data-tab="lab"] .lb-btn--primary:active:not(:disabled) {
+  box-shadow: 0 1px 0 #0d7a5c, inset 0 1px 0 rgba(255, 255, 255, 0.4);
+}
+
+.app[data-tab="lab"] .lb-btn--cyan {
+  border-color: var(--lb-cyan-line);
+  background: linear-gradient(180deg, rgba(125, 255, 203, 0.26), rgba(125, 255, 203, 0.12));
+  color: #d8fff2;
+  box-shadow:
+    0 3px 0 #0b4a3a,
+    0 0 16px rgba(125, 255, 203, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+.app[data-tab="lab"] .lb-btn--cyan:hover:not(:disabled) {
+  border-color: #b8ffe6;
+  box-shadow:
+    0 5px 0 #0b4a3a,
+    0 0 22px rgba(125, 255, 203, 0.3),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+
+.app[data-tab="lab"] .lb-btn--lg {
+  flex: 1 1 190px;
+  min-height: 52px;
+  padding: 0 22px;
+  font-size: 13px;
+  letter-spacing: 0.09em;
+}
+
+/* ---------- board stage ---------- */
+
+.app[data-tab="lab"] .lb-stage {
+  padding: 12px;
+  overflow: hidden;
+  border-top: 2px solid rgba(255, 211, 106, 0.55);
+}
+
+.app[data-tab="lab"] .lb-stage::before {
+  content: "";
+  position: absolute;
+  inset: -40% -20% auto auto;
+  width: 320px;
+  height: 320px;
+  background: radial-gradient(circle, rgba(255, 122, 217, 0.16), transparent 68%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.app[data-tab="lab"] .lb-stage > * {
+  position: relative;
+  z-index: 1;
+}
+
+.app[data-tab="lab"] .lb-stage__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+/* mode switch */
+
+.app[data-tab="lab"] .lb-modes {
+  display: inline-flex;
+  grid-template-columns: none;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid rgba(138, 107, 255, 0.42);
+  border-radius: 999px;
+  background: rgba(7, 5, 15, 0.86);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.5);
+}
+
+.app[data-tab="lab"] .lb-modes .lb-mode-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  min-width: 108px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #bfb3db;
+  font: 700 11px/1 "Geologica", sans-serif;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  transition:
+    background-color 140ms linear,
+    color 140ms linear,
+    box-shadow 160ms ease,
+    transform 140ms ease;
+}
+
+.app[data-tab="lab"] .lb-modes .lb-mode-btn + .lb-mode-btn {
+  border-left: 0;
+}
+
+.app[data-tab="lab"] .lb-modes .lb-mode-btn:hover {
+  color: #ffffff;
+  background: rgba(138, 107, 255, 0.16);
+}
+
+.app[data-tab="lab"] .lb-modes .lb-mode-btn.is-active {
+  background: linear-gradient(180deg, #ffe7a8, var(--arc-gold));
+  color: #1a1200;
+  box-shadow:
+    0 0 18px rgba(255, 211, 106, 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+
+.app[data-tab="lab"] .lb-modes .lb-mode-btn--edit.is-active {
+  background: linear-gradient(180deg, #ffc6f1, var(--arc-pink));
+  color: #1a0012;
+  box-shadow:
+    0 0 18px rgba(255, 122, 217, 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+
+.lb-mode-btn__glyph {
+  font-size: 13px;
+  line-height: 1;
+}
+
+/* engine status chip */
+
+.app[data-tab="lab"] .lb-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  padding: 0 13px;
+  border: 1px solid rgba(138, 107, 255, 0.4);
+  border-radius: 999px;
+  background: rgba(9, 7, 19, 0.8);
+  font: 700 9px/1 "Martian Mono", monospace;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.app[data-tab="lab"] .lb-status__dot {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 10px currentColor;
+}
+
+.app[data-tab="lab"] .lb-status--searching {
+  border-color: rgba(255, 211, 106, 0.55);
+  background: rgba(255, 211, 106, 0.08);
+  color: var(--arc-gold);
+}
+
+.app[data-tab="lab"] .lb-status--searching .lb-status__dot {
+  animation: lbPulse 1s ease-in-out infinite;
+}
+
+.app[data-tab="lab"] .lb-status--ready {
+  border-color: rgba(125, 255, 203, 0.45);
+  background: rgba(125, 255, 203, 0.07);
+  color: var(--arc-cyan);
+}
+
+.app[data-tab="lab"] .lb-status--idle {
+  color: #bfb3db;
+  border-color: rgba(138, 107, 255, 0.35);
+}
+
+.app[data-tab="lab"] .lb-status--edit {
+  border-color: rgba(255, 122, 217, 0.5);
+  background: rgba(255, 122, 217, 0.09);
+  color: #ffa9e9;
+}
+
+.app[data-tab="lab"] .lb-status--error {
+  border-color: rgba(255, 122, 140, 0.55);
+  background: rgba(255, 107, 122, 0.1);
+  color: #ff9bad;
+}
+
+/* board + eval bar */
+
+.app[data-tab="lab"] .lb-board-stage {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr);
+  gap: 10px;
+  align-items: stretch;
+}
+
+.app[data-tab="lab"] .lb-eval {
+  position: relative;
+  inset: auto;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  border-radius: 11px;
+  border: 1px solid rgba(255, 122, 217, 0.45) !important;
+  background: linear-gradient(180deg, #22132f, #0c0918);
+  box-shadow:
+    inset 0 0 0 1px rgba(0, 0, 0, 0.5),
+    0 0 16px rgba(255, 122, 217, 0.12);
+}
+
+.app[data-tab="lab"] .lb-eval__fill {
+  background: linear-gradient(180deg, #f4fff9, #7dffcb 60%, #37d6a3) !important;
+  box-shadow: 0 0 16px rgba(125, 255, 203, 0.45);
+  transition: height 260ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.app[data-tab="lab"] .lb-eval__mid {
+  background: rgba(8, 6, 16, 0.65);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14);
+}
+
+.lb-eval__tag {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 4;
+  font: 700 8px/1 "Martian Mono", monospace;
+  pointer-events: none;
+}
+
+.lb-eval__tag--top {
+  top: 5px;
+  color: var(--arc-pink);
+  opacity: 0.9;
+}
+
+.lb-eval__tag--bottom {
+  bottom: 5px;
+  color: #052018;
+  opacity: 0.85;
+}
+
+.app[data-tab="lab"] .lb-board-wrap {
+  width: 100%;
+  min-width: 0;
+  padding: 4px;
+  border: 1px solid rgba(125, 255, 203, 0.26);
+  border-radius: 11px;
+  background: #07050e;
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.6),
+    0 0 28px rgba(125, 255, 203, 0.1),
+    inset 0 0 14px rgba(0, 0, 0, 0.55);
+}
+
+.app[data-tab="lab"] .lb-board-wrap [data-boardid] {
+  border-radius: 7px;
+}
+
+/* stage footer */
+
+.app[data-tab="lab"] .lb-stage__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed rgba(138, 107, 255, 0.28);
+}
+
+.app[data-tab="lab"] .lb-turn-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 34px;
+  padding: 0 11px;
+  border: 1px solid rgba(255, 211, 106, 0.35);
+  border-radius: 999px;
+  background: rgba(255, 211, 106, 0.08);
+  color: #ffeec0;
+  font: 700 10px/1 "Martian Mono", monospace;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.lb-turn-chip__pawn {
+  font-size: 15px;
+  line-height: 1;
+}
+
+.lb-turn-chip__pawn--w {
+  color: #fff4dc;
+  text-shadow: 0 0 8px rgba(255, 211, 106, 0.4);
+}
+
+.lb-turn-chip__pawn--b {
+  color: #ffb3ea;
+  text-shadow: 0 0 8px rgba(255, 122, 217, 0.45);
+}
+
+.app[data-tab="lab"] .lb-stage__hint {
+  order: 3;
+  flex: 1 1 100%;
+  min-width: 0;
+  color: #a99cc6;
+  font-size: 11px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.app[data-tab="lab"] .lb-btn--chip {
+  margin-left: auto;
+  min-height: 44px;
+  padding: 0 13px;
+  font-size: 10px;
+}
+
+@media (min-width: 641px) {
+  .app[data-tab="lab"] .lb-stage__hint {
+    order: 0;
+    flex: 1 1 auto;
+  }
+}
+
+/* ---------- verdict / top line card ---------- */
+
+.app[data-tab="lab"] .lb-verdict {
+  padding: 14px 16px;
+  overflow: hidden;
+  border-color: rgba(255, 211, 106, 0.35);
+  background:
+    radial-gradient(120% 140% at 100% 0%, rgba(255, 211, 106, 0.12), transparent 55%),
+    linear-gradient(180deg, rgba(34, 25, 60, 0.96), rgba(11, 8, 22, 0.97));
+}
+
+.app[data-tab="lab"] .lb-verdict::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -60%;
+  width: 50%;
+  background: linear-gradient(100deg, transparent, rgba(255, 226, 154, 0.14), transparent);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.app[data-tab="lab"] .lb-verdict.is-searching {
+  border-color: rgba(255, 211, 106, 0.6);
+  animation: lbGlow 1.9s ease-in-out infinite;
+}
+
+.app[data-tab="lab"] .lb-verdict.is-searching::after {
+  opacity: 1;
+  animation: lbSweep 1.7s linear infinite;
+}
+
+.app[data-tab="lab"] .lb-verdict__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  margin-bottom: 8px;
+}
+
+.app[data-tab="lab"] .lb-verdict__search {
+  margin-left: auto;
+  color: var(--arc-gold);
+  font: 700 9px/1 "Martian Mono", monospace;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  animation: lbBlink 1.2s ease-in-out infinite;
+}
+
+.app[data-tab="lab"] .lb-verdict__headline {
+  margin: 0;
+  font: 400 clamp(1.45rem, 4.4vw, 1.95rem)/1.05 "Grenze Gotisch", Georgia, serif;
+  color: #fff5c7;
+  letter-spacing: 0.005em;
+  text-shadow: 0 0 22px rgba(255, 211, 106, 0.2);
+  overflow-wrap: anywhere;
+}
+
+.app[data-tab="lab"] .lb-verdict.is-searching .lb-verdict__headline {
+  animation: lbBlink 1.6s ease-in-out infinite;
+}
+
+.app[data-tab="lab"] .lb-verdict__line {
+  margin: 10px 0 0;
+  padding-left: 10px;
+  border-left: 2px solid rgba(125, 255, 203, 0.5);
+  color: #ded5f2;
+  font-size: 13px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.app[data-tab="lab"] .lb-verdict__actions,
+.app[data-tab="lab"] .lb-primary-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.app[data-tab="lab"] .lb-verdict__actions {
+  margin-top: 12px;
+}
+
+.app[data-tab="lab"] .lb-primary-actions {
+  margin-top: 0;
+}
+
+.app[data-tab="lab"] .lb-primary-actions .lb-btn:not(.lb-btn--lg) {
+  min-height: 48px;
+}
+
+.app[data-tab="lab"] .lb-preview-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px;
+  border: 1px solid rgba(138, 107, 255, 0.35);
+  border-radius: 999px;
+  background: rgba(8, 6, 18, 0.75);
+}
+
+.app[data-tab="lab"] .lb-preview-count {
+  min-width: 40px;
+  text-align: center;
+  font: 700 10px/1 "Martian Mono", monospace;
+  color: var(--arc-gold);
+}
+
+/* score pills */
+
+.app[data-tab="lab"] .lb-score-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 28px;
+  padding: 0 11px;
+  border: 1px solid;
+  border-radius: 999px;
+  font: 700 12px/1 "Martian Mono", monospace;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.app[data-tab="lab"] .lb-score-pill--sm {
+  min-height: 24px;
+  padding: 0 8px;
+  font-size: 10.5px;
+}
+
+.app[data-tab="lab"] .lb-score-pill.is-white {
+  border-color: #d6fff2;
+  background: linear-gradient(180deg, #c9ffec, var(--arc-cyan));
+  color: #03170f;
+  box-shadow: 0 0 14px rgba(125, 255, 203, 0.3);
+}
+
+.app[data-tab="lab"] .lb-score-pill.is-black {
+  border-color: #ffd9f6;
+  background: linear-gradient(180deg, #ffc4ef, var(--arc-pink));
+  color: #1a0012;
+  box-shadow: 0 0 14px rgba(255, 122, 217, 0.3);
+}
+
+.app[data-tab="lab"] .lb-score-pill.is-even {
+  border-color: rgba(138, 107, 255, 0.5);
+  background: rgba(138, 107, 255, 0.18);
+  color: #ded5f7;
+}
+
+.app[data-tab="lab"] .lb-score-pill.is-pulsing {
+  animation: lbPulse 1.1s ease-in-out infinite;
+}
+
+/* ---------- notices ---------- */
+
+.app[data-tab="lab"] .lb-action-status {
+  display: grid;
+  gap: 6px;
+  min-height: 0;
+  min-width: 0;
+}
+
+.app[data-tab="lab"] .lb-action-status:empty {
+  display: none;
+}
+
+.app[data-tab="lab"] .lb-toast {
+  margin: 0;
+  padding: 10px 13px;
+  border: 1px solid rgba(125, 255, 203, 0.45);
+  border-radius: 11px;
+  background: rgba(125, 255, 203, 0.08);
+  color: #cbffec;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.app[data-tab="lab"] .lb-toast.is-error {
+  border-color: rgba(255, 122, 140, 0.55);
+  background: rgba(255, 107, 122, 0.1);
+  color: #ffd0d6;
+}
+
+.app[data-tab="lab"] .lb-copy-fallback {
+  margin: 0;
+  border-radius: 10px;
+}
+
+/* ---------- position bar (FEN) ---------- */
+
+.app[data-tab="lab"] .lb-fen-card {
+  padding: 14px;
+}
+
+.app[data-tab="lab"] .lb-fen-input {
+  display: block;
+  width: 100%;
+  min-height: 62px;
+  height: auto;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid rgba(138, 107, 255, 0.42);
+  border-radius: 10px;
+  background: rgba(7, 5, 15, 0.86);
+  color: #ece5ff;
+  font: 400 10.5px/1.65 "Martian Mono", monospace;
+  resize: vertical;
+  overflow-wrap: anywhere;
+  transition: border-color 130ms linear, box-shadow 130ms linear;
+}
+
+.app[data-tab="lab"] .lb-fen-input:hover {
+  border-color: rgba(255, 211, 106, 0.5);
+}
+
+.app[data-tab="lab"] .lb-fen-input:focus {
+  outline: none;
+  border-color: var(--arc-gold);
+  background: rgba(10, 7, 20, 0.95);
+  box-shadow: 0 0 0 3px rgba(255, 211, 106, 0.14);
+}
+
+.app[data-tab="lab"] .lb-fen-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.app[data-tab="lab"] .lb-fen-actions__spacer {
+  flex: 1 1 auto;
+}
+
+@media (max-width: 640px) {
+  .app[data-tab="lab"] .lb-fen-actions__spacer {
+    display: none;
+  }
+  .app[data-tab="lab"] .lb-fen-actions .lb-btn {
+    flex: 1 1 calc(50% - 8px);
+    min-height: 44px;
+  }
+  .app[data-tab="lab"] .lb-btn--small {
+    min-height: 44px;
+  }
+  .app[data-tab="lab"] .lb-edit-strip__actions .lb-btn {
+    flex: 1 1 calc(50% - 8px);
+  }
+}
+
+.app[data-tab="lab"] .lb-edit-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px dashed rgba(138, 107, 255, 0.3);
+}
+
+.app[data-tab="lab"] .lb-edit-strip__side {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+
+.app[data-tab="lab"] .lb-edit-strip__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+
+.app[data-tab="lab"] .lb-turn-row {
+  display: inline-grid;
+  grid-template-columns: 1fr 1fr;
+  margin-top: 0;
+  border: 1px solid rgba(138, 107, 255, 0.42);
+  border-radius: 999px;
+  overflow: hidden;
+  background: rgba(7, 5, 15, 0.85);
+}
+
+.app[data-tab="lab"] .lb-turn-row button {
+  min-height: 44px;
+  min-width: 82px;
+  padding: 0 14px;
+  border: 0;
+  background: transparent;
+  color: #bfb3db;
+  font: 700 10px/1 "Geologica", sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.app[data-tab="lab"] .lb-turn-row button + button {
+  border-left: 1px solid rgba(138, 107, 255, 0.28);
+}
+
+.app[data-tab="lab"] .lb-turn-row button:hover {
+  color: #ffffff;
+  background: rgba(138, 107, 255, 0.14);
+}
+
+.app[data-tab="lab"] .lb-turn-row button.is-active {
+  background: linear-gradient(180deg, #ffe7a8, var(--arc-gold));
+  color: #1a1200;
+  font-weight: 700;
+}
+
+/* ---------- details: specs & export ---------- */
+
+.app[data-tab="lab"] .lb-details {
+  margin-top: 0;
+  border-radius: 14px;
+}
+
+.app[data-tab="lab"] .lb-details__summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  padding: 12px 14px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.app[data-tab="lab"] .lb-details__summary::-webkit-details-marker {
+  display: none;
+}
+
+.app[data-tab="lab"] .lb-details__summary::before {
+  content: "▸";
+  width: auto;
+  flex: none;
+  color: var(--arc-gold);
+  font-size: 11px;
+  line-height: 1;
+  transition: transform 140ms ease;
+}
+
+.app[data-tab="lab"] .lb-details[open] .lb-details__summary::before {
+  content: "▾";
+}
+
+.app[data-tab="lab"] .lb-details__summary:hover .lb-kicker {
+  color: #fff3c4;
+}
+
+.app[data-tab="lab"] .lb-details .compact-details__hint {
+  margin-left: auto;
+  color: #9d90bc;
+  font-size: 11px;
+}
+
+.app[data-tab="lab"] .lb-details__body {
+  display: grid;
+  gap: 12px;
+  padding: 0 14px 14px;
+}
+
+.app[data-tab="lab"] .lb-specs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+
+.app[data-tab="lab"] .lb-specs__row {
+  min-width: 0;
+  padding: 9px 11px;
+  border: 1px solid rgba(138, 107, 255, 0.26);
+  border-radius: 10px;
+  background: rgba(8, 6, 18, 0.66);
+}
+
+.app[data-tab="lab"] .lb-specs__row dt {
+  font: 700 8.5px/1.2 "Martian Mono", monospace;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #a99cc6;
+}
+
+.app[data-tab="lab"] .lb-specs__row dd {
+  margin: 5px 0 0;
+  color: #f3edff;
+  font: 600 12px/1.35 "Geologica", sans-serif;
+  overflow-wrap: anywhere;
+}
+
+.app[data-tab="lab"] .lb-setup-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* ---------- side card ---------- */
+
+.app[data-tab="lab"] .lb-side-card {
+  padding: 14px;
+}
+
+.app[data-tab="lab"] .lb-panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+  margin-bottom: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px dashed rgba(255, 122, 217, 0.3);
+}
+
+.app[data-tab="lab"] .lb-panel-head .lb-kicker {
+  color: var(--arc-pink);
+}
+
+.app[data-tab="lab"] .lb-panel-head__meta {
+  color: #9d90bc;
+  font: 700 9px/1.4 "Martian Mono", monospace;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+
+.app[data-tab="lab"] .lb-panel-body {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+/* engine lines */
+
+.app[data-tab="lab"] .lb-lines {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.app[data-tab="lab"] .lb-lines-empty {
+  display: grid;
+  place-items: center;
+  gap: 6px;
+  padding: 22px 14px;
+  border: 1px dashed rgba(138, 107, 255, 0.36);
+  border-radius: 14px;
+  background: rgba(8, 6, 18, 0.55);
+  text-align: center;
+}
+
+.app[data-tab="lab"] .lb-lines-empty__glyph {
+  font-size: 34px;
+  line-height: 1;
+  color: var(--arc-gold);
+  text-shadow: 0 0 18px rgba(255, 211, 106, 0.35);
+}
+
+.app[data-tab="lab"] .lb-lines-empty p {
+  margin: 0;
+  color: #b6a9d4;
+  font-size: 12px;
+}
+
+.app[data-tab="lab"] .lb-lines-empty.is-searching .lb-lines-empty__glyph {
+  animation: lbFloat 1.4s ease-in-out infinite;
+}
+
+.app[data-tab="lab"] .lb-line-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) 20px;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 64px;
+  padding: 10px 12px;
+  text-align: left;
+  border: 1px solid rgba(138, 107, 255, 0.36);
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgba(38, 28, 72, 0.86), rgba(13, 9, 26, 0.94));
+  color: #efe9ff;
+  cursor: pointer;
+  box-shadow:
+    0 3px 0 rgba(5, 4, 12, 0.75),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  transition:
+    transform 140ms cubic-bezier(0.2, 0, 0, 1),
+    border-color 140ms linear,
+    box-shadow 140ms ease,
+    background-color 140ms linear;
+}
+
+.app[data-tab="lab"] .lb-line-card:hover:not(:disabled) {
+  transform: translateY(-2px);
+  border-color: rgba(125, 255, 203, 0.6);
+  box-shadow:
+    0 5px 0 rgba(5, 4, 12, 0.75),
+    0 0 22px rgba(125, 255, 203, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.09);
+}
+
+.app[data-tab="lab"] .lb-line-card:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: 0 1px 0 rgba(5, 4, 12, 0.75);
+}
+
+.app[data-tab="lab"] .lb-line-card:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.app[data-tab="lab"] .lb-line-card.is-top {
+  border-color: rgba(255, 211, 106, 0.62);
+  background:
+    radial-gradient(120% 160% at 0% 0%, rgba(255, 211, 106, 0.16), transparent 55%),
+    linear-gradient(180deg, rgba(56, 42, 26, 0.72), rgba(16, 11, 28, 0.95));
+  box-shadow:
+    0 3px 0 rgba(5, 4, 12, 0.75),
+    0 0 22px rgba(255, 211, 106, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.app[data-tab="lab"] .lb-line-card.is-top:hover:not(:disabled) {
+  border-color: var(--arc-gold);
+  box-shadow:
+    0 5px 0 rgba(5, 4, 12, 0.75),
+    0 0 26px rgba(255, 211, 106, 0.26),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+.app[data-tab="lab"] .lb-line-card__rank {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid rgba(138, 107, 255, 0.42);
+  border-radius: 9px;
+  background: rgba(138, 107, 255, 0.16);
+  color: #d9ccff;
+  font: 400 17px/1 "Grenze Gotisch", Georgia, serif;
+}
+
+.app[data-tab="lab"] .lb-line-card.is-top .lb-line-card__rank {
+  border-color: rgba(255, 211, 106, 0.6);
+  background: linear-gradient(180deg, #ffe7a8, var(--arc-gold));
+  color: #1a1200;
+  box-shadow: 0 0 14px rgba(255, 211, 106, 0.28);
+}
+
+.app[data-tab="lab"] .lb-line-card__main {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+
+.app[data-tab="lab"] .lb-line-card__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.app[data-tab="lab"] .lb-line-card__move {
+  color: #ffffff;
+  font: 400 17px/1 "Grenze Gotisch", Georgia, serif;
+}
+
+.app[data-tab="lab"] .lb-line-card__tag {
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: rgba(125, 255, 203, 0.16);
+  border: 1px solid rgba(125, 255, 203, 0.4);
+  color: #b9ffea;
+  font: 700 7.5px/1.2 "Martian Mono", monospace;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.app[data-tab="lab"] .lb-line-card .lb-line-card__pv {
+  display: block;
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+  color: #cfc5e8;
+  font-size: 12.5px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.app[data-tab="lab"] .lb-line-card__play {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  color: var(--arc-cyan);
+  font-size: 13px;
+  opacity: 0.55;
+  transition: opacity 130ms linear, transform 130ms ease;
+}
+
+.app[data-tab="lab"] .lb-line-card:hover:not(:disabled) .lb-line-card__play {
+  opacity: 1;
+  transform: translateX(2px);
+}
+
+/* move history */
+
+.app[data-tab="lab"] .lb-history {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.app[data-tab="lab"] .lb-history__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.app[data-tab="lab"] .lb-history__count {
+  color: #9d90bc;
+  font: 700 9px/1 "Martian Mono", monospace;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.app[data-tab="lab"] .lb-history-block {
+  min-height: 46px;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px dashed rgba(138, 107, 255, 0.34);
+  border-radius: 11px;
+  background: rgba(8, 6, 18, 0.62);
+  color: #f0eaff;
+  font: 500 11.5px/1.7 "Geologica", sans-serif;
+  overflow-wrap: anywhere;
+}
+
+.app[data-tab="lab"] .lb-history-block .lab-history-empty {
+  color: #9488b3;
+  font-style: italic;
+}
+
+.app[data-tab="lab"] .lb-history-hint {
+  margin: 0;
+  color: #9d90bc;
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+/* piece palette (edit mode) */
+
+.app[data-tab="lab"] .lb-palette-group {
+  display: grid;
+  gap: 7px;
+  margin-bottom: 12px;
+}
+
+.app[data-tab="lab"] .lb-palette-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font: 700 9px/1 "Martian Mono", monospace;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #b9acd8;
+}
+
+.lb-palette-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.lb-palette-dot--w {
+  background: #fff4dc;
+  box-shadow: 0 0 8px rgba(255, 244, 220, 0.6);
+}
+
+.lb-palette-dot--b {
+  background: var(--arc-pink);
+  box-shadow: 0 0 8px rgba(255, 122, 217, 0.6);
+}
+
+.app[data-tab="lab"] .lb-palette-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+  gap: 6px;
+  margin-top: 0;
+}
+
+.app[data-tab="lab"] .lb-palette-btn {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 52px;
+  padding: 0;
+  border: 1px solid;
+  border-radius: 12px;
+  font-family: "Segoe UI Symbol", "Noto Sans Symbols 2", "DejaVu Sans", sans-serif;
+  font-size: 1.75rem;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow:
+    0 3px 0 rgba(5, 4, 12, 0.72),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  transition:
+    transform 130ms cubic-bezier(0.2, 0, 0, 1),
+    border-color 130ms linear,
+    box-shadow 140ms ease,
+    background-color 130ms linear;
+}
+
+.app[data-tab="lab"] .lb-palette-btn--w {
+  border-color: rgba(255, 211, 106, 0.34);
+  background: linear-gradient(180deg, rgba(255, 211, 106, 0.14), rgba(20, 14, 36, 0.94));
+  color: #fff4dc;
+  text-shadow: 0 0 10px rgba(255, 211, 106, 0.28);
+}
+
+.app[data-tab="lab"] .lb-palette-btn--b {
+  border-color: rgba(255, 122, 217, 0.34);
+  background: linear-gradient(180deg, rgba(255, 122, 217, 0.14), rgba(20, 14, 36, 0.94));
+  color: #ffc0ef;
+  text-shadow: 0 0 10px rgba(255, 122, 217, 0.34);
+}
+
+.app[data-tab="lab"] .lb-palette-btn:hover {
+  transform: translateY(-2px);
+  border-color: rgba(125, 255, 203, 0.6);
+  box-shadow:
+    0 5px 0 rgba(5, 4, 12, 0.72),
+    0 0 16px rgba(125, 255, 203, 0.16);
+}
+
+.app[data-tab="lab"] .lb-palette-btn:active {
+  transform: translateY(1px);
+  box-shadow: 0 1px 0 rgba(5, 4, 12, 0.72);
+}
+
+.app[data-tab="lab"] .lb-palette-btn.is-active {
+  border-color: var(--arc-gold);
+  background: linear-gradient(180deg, rgba(255, 211, 106, 0.38), rgba(64, 44, 16, 0.9));
+  color: #fffaf0;
+  box-shadow:
+    0 3px 0 rgba(5, 4, 12, 0.72),
+    0 0 0 2px rgba(255, 211, 106, 0.35),
+    0 0 20px rgba(255, 211, 106, 0.35);
+}
+
+.app[data-tab="lab"] .lb-eraser-row {
+  margin-top: 0;
+}
+
+.app[data-tab="lab"] .lb-btn--eraser {
+  width: 100%;
+  margin-top: 2px;
+}
+
+.app[data-tab="lab"] .lb-btn--eraser.is-active {
+  border-color: var(--arc-pink);
+  background: linear-gradient(180deg, rgba(255, 122, 217, 0.32), rgba(70, 18, 60, 0.9));
+  color: #ffe3f7;
+  box-shadow:
+    0 3px 0 #090614,
+    0 0 18px rgba(255, 122, 217, 0.3);
+}
+
+.app[data-tab="lab"] .lb-note {
+  padding: 12px;
+  border: 1px dashed rgba(255, 122, 217, 0.32);
+  border-radius: 12px;
+  background: rgba(255, 122, 217, 0.06);
+}
+
+.app[data-tab="lab"] .lb-note .lb-kicker {
+  color: var(--arc-pink);
+  margin-bottom: 5px;
+}
+
+.app[data-tab="lab"] .lb-note-text {
+  margin: 0;
+  color: #d9cfec;
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.app[data-tab="lab"] .lb-note-text strong {
+  color: var(--arc-gold);
+  font-weight: 600;
+}
+
+/* ---------- boards / mobile fit ---------- */
+
+@media (max-width: 400px) {
+  .app[data-tab="lab"] .lb-stage,
+  .app[data-tab="lab"] .lb-fen-card,
+  .app[data-tab="lab"] .lb-side-card {
+    padding: 10px;
+    border-radius: 14px;
+  }
+  .app[data-tab="lab"] .lb-verdict {
+    padding: 12px;
+  }
+  .app[data-tab="lab"] .lb-modes {
+    flex: 1 1 100%;
+  }
+  .app[data-tab="lab"] .lb-modes .lb-mode-btn {
+    flex: 1 1 50%;
+    min-width: 0;
+  }
+  .app[data-tab="lab"] .lb-board-stage {
+    grid-template-columns: 26px minmax(0, 1fr);
+    gap: 8px;
+  }
+  .app[data-tab="lab"] .lb-btn--lg {
+    flex-basis: 100%;
+  }
+}
+
+/* ---------- motion ---------- */
+
+@keyframes lbPulse {
+  0%, 100% { transform: scale(0.85); opacity: 0.65; }
+  50% { transform: scale(1.25); opacity: 1; }
+}
+
+@keyframes lbGlow {
+  0%, 100% { box-shadow: 0 5px 0 rgba(4, 3, 10, 0.72), 0 0 0 rgba(255, 211, 106, 0), 0 16px 36px rgba(0, 0, 0, 0.42); }
+  50% { box-shadow: 0 5px 0 rgba(4, 3, 10, 0.72), 0 0 26px rgba(255, 211, 106, 0.28), 0 16px 36px rgba(0, 0, 0, 0.42); }
+}
+
+@keyframes lbSweep {
+  from { left: -60%; }
+  to { left: 120%; }
+}
+
+@keyframes lbBlink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
+}
+
+@keyframes lbFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app[data-tab="lab"] .lb-status--searching .lb-status__dot,
+  .app[data-tab="lab"] .lb-verdict.is-searching,
+  .app[data-tab="lab"] .lb-verdict.is-searching::after,
+  .app[data-tab="lab"] .lb-verdict.is-searching .lb-verdict__headline,
+  .app[data-tab="lab"] .lb-verdict__search,
+  .app[data-tab="lab"] .lb-score-pill.is-pulsing,
+  .app[data-tab="lab"] .lb-lines-empty.is-searching .lb-lines-empty__glyph {
+    animation: none !important;
+  }
+  .app[data-tab="lab"] .lb-btn,
+  .app[data-tab="lab"] .lb-line-card,
+  .app[data-tab="lab"] .lb-palette-btn,
+  .app[data-tab="lab"] .lb-mode-btn,
+  .app[data-tab="lab"] .lb-eval__fill {
+    transition: none !important;
+  }
+  .app[data-tab="lab"] .lb-btn:hover:not(:disabled),
+  .app[data-tab="lab"] .lb-line-card:hover:not(:disabled),
+  .app[data-tab="lab"] .lb-palette-btn:hover {
+    transform: none;
+  }
+}

@@ -25,6 +25,13 @@ const PROMOTION_GLYPHS = {
 
 const PIECE_VALUES = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
 
+const START_COUNTS = { p: 8, n: 2, b: 2, r: 2, q: 1 };
+const CAPTURE_ORDER = ["q", "r", "b", "n", "p"];
+const CAPTURE_GLYPHS = {
+  w: { q: "♕", r: "♖", b: "♗", n: "♘", p: "♙" },
+  b: { q: "♛", r: "♜", b: "♝", n: "♞", p: "♟" },
+};
+
 function materialDelta(game, playerColor) {
   let white = 0;
   let black = 0;
@@ -44,6 +51,30 @@ function materialDelta(game, playerColor) {
     tone: playerDiff > 0 ? "up" : "down",
     playerDiff,
   };
+}
+
+function capturedPieces(game) {
+  const counts = {
+    w: { p: 0, n: 0, b: 0, r: 0, q: 0 },
+    b: { p: 0, n: 0, b: 0, r: 0, q: 0 },
+  };
+  for (const row of game.board()) {
+    for (const sq of row) {
+      if (sq && counts[sq.color] && sq.type in counts[sq.color]) {
+        counts[sq.color][sq.type] += 1;
+      }
+    }
+  }
+  const missing = (color) => {
+    const pieces = [];
+    for (const type of CAPTURE_ORDER) {
+      const lost = Math.max(0, START_COUNTS[type] - counts[color][type]);
+      for (let i = 0; i < lost; i += 1) pieces.push(CAPTURE_GLYPHS[color][type]);
+    }
+    return pieces;
+  };
+  // Pieces captured BY White are missing Black pieces, and vice versa.
+  return { w: missing("b"), b: missing("w") };
 }
 
 function describeResult(game, playerColor) {
@@ -401,22 +432,6 @@ export default function PlayEngine({ engine, onGameEnd, onGameEvent, gamificatio
       : "";
 
   const statusText = !engine ? "Waking Stockfish…" : status;
-  const readout = !engine
-    ? "Waiting for engine"
-    : gameOver
-      ? "Game over"
-      : `${game.turn() === "w" ? "White" : "Black"} to move · depth 10`;
-
-  const material = materialDelta(game, playerColor);
-  const history = game.history();
-  const movePairs = [];
-  for (let i = 0; i < history.length; i += 2) {
-    movePairs.push({
-      n: i / 2 + 1,
-      w: history[i],
-      b: history[i + 1] ?? "",
-    });
-  }
   const statusLabel = !engine
     ? "Engine"
     : gameOver
@@ -427,35 +442,103 @@ export default function PlayEngine({ engine, onGameEnd, onGameEvent, gamificatio
           : "Draw"
       : thinking
         ? "Engine thinking"
-        : "Your move";
+        : game.inCheck()
+          ? "Check"
+          : "Your move";
+
+  const material = materialDelta(game, playerColor);
+  const captured = capturedPieces(game);
+  const playerCaptured = playerColor === "w" ? captured.w : captured.b;
+  const bossCaptured = playerColor === "w" ? captured.b : captured.w;
+  const history = game.history();
+  const movePairs = [];
+  for (let i = 0; i < history.length; i += 2) {
+    movePairs.push({
+      n: i / 2 + 1,
+      w: history[i],
+      b: history[i + 1] ?? "",
+    });
+  }
+  const activeLevel = LEVELS.find((level) => level.elo === difficulty) ?? LEVELS[1];
+  const playerGlyph = playerColor === "w" ? "♔" : "♚";
+  const bossSide = playerColor === "w" ? "Black" : "White";
+  const playerSide = playerColor === "w" ? "White" : "Black";
+  const turnSide = game.turn() === "w" ? "White" : "Black";
+  const reviewGame = () => {
+    clearTimeout(autoReviewTimer.current);
+    onGameEnd?.(gameOver.pgn, gameOver.meta);
+  };
+  const outcomeTitle = gameOver
+    ? gameOver.outcome === "win"
+      ? "Victory!"
+      : gameOver.outcome === "loss"
+        ? "Defeat"
+        : "Draw"
+    : "";
+  const outcomeGlyph = gameOver
+    ? gameOver.outcome === "win"
+      ? "♛"
+      : gameOver.outcome === "loss"
+        ? "♚"
+        : "♞"
+    : "";
+  const statusTone = gameOver
+    ? ` is-${gameOver.outcome}`
+    : thinking
+      ? " is-thinking"
+      : game.inCheck()
+        ? " is-check"
+        : playerTurn
+          ? " is-your-turn"
+          : "";
 
   return (
-    <>
-      <div className="section-head">
-        <span className="section-head__dot" aria-hidden="true" />
-        <span className="section-head__name">Play Engine</span>
-        <span className="section-head__lead" aria-hidden="true" />
-        <span className="section-head__meta">
-          Stockfish 19 · depth 10 · Elo {difficulty}
-        </span>
-      </div>
+    <div className="pl-arena">
+      <header className="pl-hero">
+        <div className="pl-hero__badge">
+          <span aria-hidden="true">⚔</span> Arcade Arena
+        </div>
+        <div className="pl-hero__copy">
+          <h1 className="pl-hero__title">Stockfish Arena</h1>
+          <p className="pl-hero__sub">
+            Pick your side and rating, then outplay the engine on the board.
+          </p>
+        </div>
+        <div className="pl-hero__chips">
+          <span className="pl-chip">Stockfish 19 · Lite</span>
+          <span className="pl-chip">Depth 10</span>
+          <span className="pl-chip pl-chip--gold">Elo {difficulty}</span>
+        </div>
+      </header>
 
-      <div className="trainer-grid play-layout">
-        <div className="work-col play-work">
-          <div className="board-meta play-board-meta">
-            <div className="play-board-meta__left">
-              <span className="micro">
-                Playing {playerColor === "w" ? "White" : "Black"}
+      <div className="trainer-grid play-layout pl-layout">
+        <div className="work-col play-work pl-work">
+          <div className="pl-strip pl-strip--boss" data-active={thinking && !gameOver}>
+            <span className="pl-strip__avatar" aria-hidden="true">♞</span>
+            <span className="pl-strip__id">
+              <span className="pl-strip__name">Stockfish 19</span>
+              <span className="pl-strip__meta">
+                Boss · {bossSide} · Elo {difficulty}
               </span>
-              <span className="board-meta__readout">{readout}</span>
-            </div>
-            <div className={`play-material play-material--${material.tone}`} aria-label={`Material ${material.label}`}>
-              <span className="play-material__label">Material</span>
-              <span className="play-material__value">{material.label}</span>
-            </div>
+            </span>
+            <span
+              className="pl-strip__captured"
+              aria-label={`Pieces Stockfish captured: ${bossCaptured.length}`}
+            >
+              {bossCaptured.length ? (
+                bossCaptured.map((glyph, i) => (
+                  <span key={`${glyph}-${i}`} aria-hidden="true">{glyph}</span>
+                ))
+              ) : (
+                <span className="pl-strip__nocap" aria-hidden="true">—</span>
+              )}
+            </span>
+            <span className="pl-strip__tag">
+              {thinking && !gameOver ? "Thinking…" : activeLevel.label}
+            </span>
           </div>
 
-          <div className="board-plate">
+          <div className="board-plate pl-board">
             <span className="tick tick--tl" aria-hidden="true" />
             <span className="tick tick--tr" aria-hidden="true" />
             <span className="tick tick--bl" aria-hidden="true" />
@@ -466,11 +549,11 @@ export default function PlayEngine({ engine, onGameEnd, onGameEvent, gamificatio
 
             {pendingPromotion && (
               <div
-                className="promo-picker"
+                className="promo-picker pl-promo"
                 role="dialog"
                 aria-label="Choose promotion piece"
               >
-                <span className="micro">Promote to</span>
+                <span className="pl-promo__title">Promote to</span>
                 <div className="promo-picker__opts">
                   {PROMOTION_PIECES.map((p) => (
                     <button
@@ -487,7 +570,7 @@ export default function PlayEngine({ engine, onGameEnd, onGameEvent, gamificatio
                 </div>
                 <button
                   type="button"
-                  className="promo-cancel"
+                  className="promo-cancel pl-promo__cancel"
                   onClick={() => setPendingPromotion(null)}
                 >
                   Cancel
@@ -496,171 +579,231 @@ export default function PlayEngine({ engine, onGameEnd, onGameEvent, gamificatio
             )}
           </div>
 
-          <div className="play-move-strip" aria-label="Move list">
-            <div className="play-move-strip__head">
-              <span className="micro">Moves</span>
-              <span className="play-move-strip__count">{history.length} plies</span>
+          <div className="pl-strip pl-strip--you" data-active={(playerTurn || (!engine && !gameOver)) && !thinking}>
+            <span className="pl-strip__avatar" aria-hidden="true">{playerGlyph}</span>
+            <span className="pl-strip__id">
+              <span className="pl-strip__name">You</span>
+              <span className="pl-strip__meta">
+                {playerSide} · {playerTurn ? "Your turn" : thinking ? "Engine thinking" : gameOver ? "Battle over" : "Waiting"}
+              </span>
+            </span>
+            <span
+              className="pl-strip__captured"
+              aria-label={`Pieces you captured: ${playerCaptured.length}`}
+            >
+              {playerCaptured.length ? (
+                playerCaptured.map((glyph, i) => (
+                  <span key={`${glyph}-${i}`} aria-hidden="true">{glyph}</span>
+                ))
+              ) : (
+                <span className="pl-strip__nocap" aria-hidden="true">—</span>
+              )}
+            </span>
+            <span
+              className={`pl-mat pl-mat--${material.tone}`}
+              aria-label={`Material ${material.label}`}
+            >
+              <span className="pl-mat__k">Material</span>
+              <span className="pl-mat__v">{material.label}</span>
+            </span>
+          </div>
+
+          {gameOver ? (
+            <div
+              className={`pl-result pl-result--${gameOver.outcome}`}
+              role="status"
+              aria-live="polite"
+            >
+              <div className="pl-result__burst" aria-hidden="true">{outcomeGlyph}</div>
+              <div className="pl-result__copy">
+                <span className="pl-result__k">Battle Complete</span>
+                <h2 className="pl-result__title">{outcomeTitle}</h2>
+                <p className="pl-result__msg">{statusText}</p>
+                <div className="pl-result__pills">
+                  <span className="pl-pill">{gameOver.meta.result}</span>
+                  <span className="pl-pill pl-pill--xp">+10 XP</span>
+                  <span className="pl-pill">{playerSide}</span>
+                </div>
+              </div>
+              <div className="pl-result__actions">
+                <button
+                  type="button"
+                  className="pl-btn pl-btn--primary"
+                  onClick={reviewGame}
+                >
+                  Review game
+                </button>
+                <button
+                  type="button"
+                  className="pl-btn pl-btn--ghost"
+                  onClick={() => startGame(playerColor)}
+                  disabled={!engine}
+                >
+                  Rematch
+                </button>
+              </div>
+              <p className="pl-result__auto">
+                Opening Game Review automatically — verdicts land in a moment.
+              </p>
             </div>
-            <div className="play-move-strip__body">
+          ) : (
+            <div
+              className={`pl-status${statusTone}`}
+              role="status"
+              aria-live="polite"
+            >
+              <span
+                className={`pl-status__orb${dotClass ? ` ${dotClass}` : ""}`}
+                aria-hidden="true"
+              />
+              <div className="pl-status__copy">
+                <span className="pl-status__label">{statusLabel}</span>
+                <span className="pl-status__text">{statusText}</span>
+              </div>
+              <div className="pl-status__chips">
+                <span className="pl-chip pl-chip--sm">
+                  {!engine ? "Engine offline" : `${turnSide} to move`}
+                </span>
+                <span className="pl-chip pl-chip--sm pl-chip--ghost">
+                  Depth 10
+                </span>
+              </div>
+              <button
+                type="button"
+                className="pl-btn pl-btn--ghost pl-btn--sm"
+                onClick={() => startGame(playerColor)}
+                disabled={!engine}
+              >
+                New game
+              </button>
+            </div>
+          )}
+
+          <div className="pl-moves" aria-label="Move list">
+            <div className="pl-moves__head">
+              <span className="pl-card__k">Moves</span>
+              <span className="pl-moves__count">{history.length} plies</span>
+            </div>
+            <div className="pl-moves__body">
               {movePairs.length === 0 ? (
-                <span className="play-move-strip__empty">No moves yet.</span>
+                <span className="pl-moves__empty">No moves yet. Make the first move.</span>
               ) : (
                 movePairs.map((pair) => (
-                  <span className="play-move-pair" key={pair.n}>
-                    <span className="play-move-pair__n">{pair.n}.</span>
-                    <span className="play-move-pair__w">{pair.w}</span>
-                    {pair.b ? <span className="play-move-pair__b">{pair.b}</span> : null}
+                  <span className="play-move-pair pl-move-pair" key={pair.n}>
+                    <span className="play-move-pair__n pl-move-pair__n">{pair.n}.</span>
+                    <span className="play-move-pair__w pl-move-pair__w">{pair.w}</span>
+                    {pair.b ? <span className="play-move-pair__b pl-move-pair__b">{pair.b}</span> : null}
                   </span>
                 ))
               )}
             </div>
           </div>
 
-          <div className="arcade-mission arcade-mission--boss">
-            <div className="arcade-mission__head">
-              <span className="arcade-mission__glyph" aria-hidden="true">♞</span>
-              <div>
-                <span className="arcade-mission__k">ARENA</span>
-                <p className="arcade-mission__title">{gameOver ? "Battle complete" : "Face Stockfish"}</p>
-              </div>
-            </div>
-            <p className="arcade-mission__sub">
-              Win XP by finishing games. {gameOver ? <span className="arcade-reward">+10 XP</span> : <span className="arcade-reward">+10 XP on finish</span>}
-            </p>
-          </div>
-
-          <div className={`play-status-card${gameOver ? " is-over" : ""}${thinking ? " is-thinking" : ""}`} role="status" aria-live="polite">
-            <div className="play-status-card__main">
-              <span className={`status-dot${dotClass ? ` ${dotClass}` : ""}`} aria-hidden="true" />
-              <div className="play-status-card__copy">
-                <span className="play-status-card__label">{statusLabel}</span>
-                <span className="play-status-card__text">{statusText}</span>
-              </div>
-            </div>
-            <div className="play-status-card__actions">
-              {gameOver ? (
-                <>
-                  <button
-                    type="button"
-                    className="plaque plaque--sun play-cta-primary"
-                    onClick={() => {
-                      clearTimeout(autoReviewTimer.current);
-                      onGameEnd?.(gameOver.pgn, gameOver.meta);
-                    }}
-                  >
-                    Review game
-                  </button>
-                  <button
-                    type="button"
-                    className="plaque plaque--line plaque--sm play-cta-secondary"
-                    onClick={() => startGame(playerColor)}
-                    disabled={!engine}
-                  >
-                    New game
-                  </button>
-                </>
-              ) : (
-                <button
-                  type="button"
-                  className="plaque plaque--sun play-cta-primary"
-                  onClick={() => startGame(playerColor)}
-                  disabled={!engine}
-                >
-                  New game
-                </button>
-              )}
-            </div>
-          </div>
-
-          <p className="play-hint">
+          <p className="play-hint pl-hint">
             Drag a piece or tap a square to move. Legal moves show as dots.
           </p>
         </div>
 
-        <aside className="rail play-rail">
-          <div className="play-rail__head">
-            <span className="eyebrow">Opponent</span>
-            <p className="rail-index play-rail__index">
-              SF <small>19 · lite</small>
+        <aside className="rail play-rail pl-rail">
+          <section className="pl-card pl-boss">
+            <div className="pl-boss__head">
+              <span className="pl-boss__glyph" aria-hidden="true">♞</span>
+              <div className="pl-boss__id">
+                <span className="pl-card__k">Arena Boss</span>
+                <h2 className="pl-boss__name">Stockfish 19</h2>
+              </div>
+              <span className="pl-pill pl-pill--pink">{activeLevel.label}</span>
+            </div>
+            <div className="pl-boss__stats">
+              <div className="pl-stat">
+                <span className="pl-stat__k">Rating</span>
+                <span className="pl-stat__v">{difficulty}</span>
+              </div>
+              <div className="pl-stat">
+                <span className="pl-stat__k">Search</span>
+                <span className="pl-stat__v">Depth 10</span>
+              </div>
+              <div className="pl-stat pl-stat--xp">
+                <span className="pl-stat__k">Reward</span>
+                <span className="pl-stat__v">+10 XP</span>
+              </div>
+            </div>
+            <p className="pl-boss__note">
+              {gameOver
+                ? "Battle complete. Reward secured."
+                : "Finish the game to claim +10 XP."}
             </p>
-          </div>
+          </section>
 
-          <div className="rail-block">
-            <span className="micro">Play as</span>
-            <div className="segmented" role="group" aria-label="Play as">
-              <button
-                type="button"
-                className={playerColor === "w" ? "is-active" : ""}
-                aria-pressed={playerColor === "w"}
-                onClick={() => {
-                  if (!engine || playerColor === "w") return;
-                  startGame("w");
-                }}
-              >
-                White
-              </button>
-              <button
-                type="button"
-                className={playerColor === "b" ? "is-active" : ""}
-                aria-pressed={playerColor === "b"}
-                onClick={() => {
-                  if (!engine || playerColor === "b") return;
-                  startGame("b");
-                }}
-              >
-                Black
-              </button>
-            </div>
-            <p className="rail-note">Changing side starts a new game.</p>
-          </div>
-
-          <div className="rail-block">
-            <span className="micro">Difficulty</span>
-            <div className="play-levels" role="radiogroup" aria-label="Difficulty">
-              {LEVELS.map((level) => (
+          <section className="pl-card pl-setup">
+            <span className="pl-card__k">Battle Setup</span>
+            <div className="pl-field">
+              <span className="pl-field__label">Play as</span>
+              <div className="pl-side" role="group" aria-label="Play as">
                 <button
-                  key={level.elo}
                   type="button"
-                  role="radio"
-                  aria-checked={difficulty === level.elo}
-                  className={`play-level-chip${difficulty === level.elo ? " is-active" : ""}`}
-                  onClick={() => setDifficulty(level.elo)}
+                  className={`pl-side__btn${playerColor === "w" ? " is-active" : ""}`}
+                  aria-pressed={playerColor === "w"}
+                  onClick={() => {
+                    if (!engine || playerColor === "w") return;
+                    startGame("w");
+                  }}
                 >
-                  <span className="play-level-chip__label">{level.label}</span>
-                  <span className="play-level-chip__elo">{level.note}</span>
+                  <span className="pl-side__glyph" aria-hidden="true">♔</span>
+                  <span>White</span>
                 </button>
-              ))}
+                <button
+                  type="button"
+                  className={`pl-side__btn${playerColor === "b" ? " is-active" : ""}`}
+                  aria-pressed={playerColor === "b"}
+                  onClick={() => {
+                    if (!engine || playerColor === "b") return;
+                    startGame("b");
+                  }}
+                >
+                  <span className="pl-side__glyph" aria-hidden="true">♚</span>
+                  <span>Black</span>
+                </button>
+              </div>
             </div>
-            <p className="rail-note">Applies to the next engine move.</p>
-          </div>
 
-          <div className="rail-specs">
-            <div className="spec">
-              <span className="spec__k">Engine</span>
-              <span className="spec__lead" aria-hidden="true" />
-              <span className="spec__v">Stockfish 19 Lite</span>
+            <div className="pl-field">
+              <span className="pl-field__label">Opponent rating</span>
+              <div className="pl-levels" role="radiogroup" aria-label="Difficulty">
+                {LEVELS.map((level) => (
+                  <button
+                    key={level.elo}
+                    type="button"
+                    role="radio"
+                    aria-checked={difficulty === level.elo}
+                    className={`pl-level${difficulty === level.elo ? " is-active" : ""}`}
+                    onClick={() => setDifficulty(level.elo)}
+                  >
+                    <span className="pl-level__elo">{level.note}</span>
+                    <span className="pl-level__label">{level.label}</span>
+                  </button>
+                ))}
+              </div>
             </div>
-            <div className="spec">
-              <span className="spec__k">Strength</span>
-              <span className="spec__lead" aria-hidden="true" />
-              <span className="spec__v">Elo {difficulty}</span>
-            </div>
-            <div className="spec">
-              <span className="spec__k">Search</span>
-              <span className="spec__lead" aria-hidden="true" />
-              <span className="spec__v">Depth 10</span>
-            </div>
-            <div className="spec">
-              <span className="spec__k">Finish</span>
-              <span className="spec__lead" aria-hidden="true" />
-              <span className="spec__v">Auto-review</span>
-            </div>
-          </div>
 
-          <div className="rail-actions play-rail-actions">
             <button
               type="button"
-              className="plaque plaque--line plaque--sm play-secondary-action"
+              className="pl-btn pl-btn--primary pl-btn--cta"
+              onClick={() => startGame(playerColor)}
+              disabled={!engine}
+            >
+              <span aria-hidden="true">⚔</span>
+              {gameOver ? "Rematch" : history.length ? "New battle" : "Start battle"}
+            </button>
+            <p className="pl-setup__note">
+              Changing side starts a fresh game. Difficulty applies to the next engine move.
+            </p>
+          </section>
+
+          <div className="pl-quick">
+            <button
+              type="button"
+              className="pl-btn pl-btn--ghost pl-btn--sm"
               onClick={() => startGame(playerColor)}
               disabled={!engine}
             >
@@ -669,25 +812,20 @@ export default function PlayEngine({ engine, onGameEnd, onGameEvent, gamificatio
             {gameOver && (
               <button
                 type="button"
-                className="plaque plaque--line plaque--sm play-secondary-action"
-                onClick={() => {
-                  clearTimeout(autoReviewTimer.current);
-                  onGameEnd?.(gameOver.pgn, gameOver.meta);
-                }}
+                className="pl-btn pl-btn--ghost pl-btn--sm"
+                onClick={reviewGame}
               >
                 Review now
               </button>
             )}
           </div>
 
-          {gameOver && (
-            <p className="rail-note">
-              Finished. Opening Game Review automatically — verdicts land in a
-              moment.
-            </p>
-          )}
+          <div className="pl-chips">
+            <span className="pl-chip pl-chip--sm">Stockfish 19 Lite</span>
+            <span className="pl-chip pl-chip--sm">Auto-review</span>
+          </div>
         </aside>
       </div>
-    </>
+    </div>
   );
 }

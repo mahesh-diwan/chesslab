@@ -3720,3 +3720,292 @@ html,body,#root{overflow-x:hidden;}
   box-shadow: 0 0 12px rgba(255,122,217,.45);
   animation: arcPulse 1.8s ease-in-out infinite;
 }
+
+/* ===========================
+   HUD v3 — PLAYER CARD + STATS
+   =========================== */
+.arcade-hud {
+  grid-template-columns: minmax(250px, 1.5fr) auto minmax(240px, 1.2fr) auto;
+  align-items: stretch;
+}
+.arcade-player__next {
+  display: block;
+  margin-top: 6px;
+  font: 600 9px/1.2 "Martian Mono", monospace;
+  letter-spacing: .02em;
+  color: #a99bc8;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.arcade-streak {
+  flex-direction: row;
+  align-items: center;
+}
+.arcade-streak__hint {
+  display: block;
+  margin-top: 4px;
+  font: 600 8.5px/1.2 "Martian Mono", monospace;
+  letter-spacing: .02em;
+  color: #c9a9b8;
+  white-space: nowrap;
+}
+.arcade-progress-toggle {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 86px;
+  padding: 10px 12px;
+  cursor: pointer;
+  color: #f2e9ff;
+  background: linear-gradient(180deg, rgba(30,22,58,.95), rgba(12,9,24,.96));
+  border: 1px solid rgba(125,255,203,.34);
+  box-shadow: inset 0 -3px 0 rgba(0,0,0,.35), 0 10px 22px rgba(0,0,0,.25);
+  transition: transform 140ms ease, border-color 160ms ease, box-shadow 160ms ease;
+  font-family: inherit;
+}
+.arcade-progress-toggle:hover,
+.arcade-progress-toggle.is-open {
+  transform: translateY(-1px);
+  border-color: var(--arc-cyan);
+  box-shadow: inset 0 -3px 0 rgba(0,0,0,.35), 0 0 20px rgba(125,255,203,.28);
+}
+.arcade-progress-toggle__k {
+  font: 700 9px/1 "Martian Mono", monospace;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: #cbb8ff;
+}
+.arcade-progress-toggle__v {
+  font: 700 26px/1 "Grenze Gotisch", serif;
+  color: var(--arc-gold);
+  text-shadow: 0 0 14px rgba(255,211,106,.35);
+}
+.arcade-progress-toggle__unit {
+  font: 700 8.5px/1 "Martian Mono", monospace;
+  letter-spacing: .1em;
+  color: #d9cdf0;
+}
+
+.arcade-progress-panel {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+  padding: 14px;
+  background: linear-gradient(180deg, rgba(24,17,44,.97), rgba(10,8,20,.98));
+  border: 1px solid rgba(125,255,203,.28);
+  box-shadow: inset 0 0 0 1px rgba(255,122,217,.06), 0 16px 34px rgba(0,0,0,.35);
+  animation: arcPanelIn 220ms ease both;
+}
+@keyframes arcPanelIn {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.arcade-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.arcade-stat {
+  padding: 10px 12px;
+  background: rgba(255,255,255,.035);
+  border: 1px solid rgba(138,107,255,.24);
+}
+.arcade-stat__k {
+  display: block;
+  font: 700 8.5px/1.2 "Martian Mono", monospace;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: #b9a9dc;
+  margin-bottom: 6px;
+}
+.arcade-stat__v {
+  font: 700 28px/1 "Grenze Gotisch", serif;
+  color: var(--arc-cyan);
+  text-shadow: 0 0 14px rgba(125,255,203,.25);
+}
+.arcade-guide__title {
+  display: block;
+  margin-bottom: 8px;
+  font: 700 9px/1 "Martian Mono", monospace;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--arc-pink);
+}
+.arcade-guide__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.arcade-guide__list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 9px;
+  font: 500 11px/1.3 "Geologica", sans-serif;
+  color: #e6dcf7;
+  background: rgba(255,255,255,.03);
+  border: 1px solid rgba(138,107,255,.18);
+}
+.arcade-guide__list strong {
+  font: 700 10px/1 "Martian Mono", monospace;
+  color: var(--arc-gold);
+  white-space: nowrap;
+}
+.arcade-ranks__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.arcade-ranks__list li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  font-size: 11px;
+  color: #8f82ab;
+  background: rgba(255,255,255,.02);
+  border: 1px solid rgba(138,107,255,.16);
+  filter: grayscale(1);
+  opacity: .6;
+}
+.arcade-ranks__list li span {
+  font-size: 16px;
+  line-height: 1;
+  color: var(--rank-tint);
+}
+.arcade-ranks__list li b {
+  font: 600 11px/1 "Geologica", sans-serif;
+}
+.arcade-ranks__list li em {
+  margin-left: auto;
+  font: 600 8px/1 "Martian Mono", monospace;
+  font-style: normal;
+  color: #a99bc8;
+}
+.arcade-ranks__list li.is-reached {
+  filter: none;
+  opacity: 1;
+  color: #f5efff;
+  border-color: color-mix(in srgb, var(--rank-tint) 55%, transparent);
+  box-shadow: inset 0 0 12px color-mix(in srgb, var(--rank-tint) 12%, transparent);
+}
+
+@media (max-width: 1180px) {
+  .arcade-hud { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; }
+  .arcade-player { grid-column: 1 / 3; }
+  .arcade-quest { grid-column: 1 / 3; }
+  .arcade-progress-panel { grid-template-columns: 1fr 1fr; }
+  .arcade-stats { grid-column: 1 / -1; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (max-width: 720px) {
+  .arcade-hud { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 8px; }
+  .arcade-player { grid-column: 1 / -1; }
+  .arcade-streak { grid-column: 1; }
+  .arcade-quest { grid-column: 2; }
+  .arcade-progress-toggle { grid-column: 3; min-width: 70px; padding: 8px; }
+  .arcade-progress-panel { grid-template-columns: 1fr; }
+  .arcade-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .arcade-streak__hint, .arcade-streak__label { white-space: normal; }
+  .arcade-quest__label { font-size: 15px; margin-bottom: 6px; }
+  .arcade-quest__sub { font-size: 8px; }
+}
+@media (max-width: 460px) {
+  .arcade-hud { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .arcade-streak { grid-column: 1; }
+  .arcade-quest { grid-column: 2; }
+  .arcade-progress-toggle { grid-column: 1 / -1; flex-direction: row; gap: 8px; min-height: 42px; }
+  .arcade-progress-toggle__v { font-size: 22px; }
+  .arcade-player__next { font-size: 8px; }
+}
+
+/* ===========================
+   SHELL POLISH — NAV + HERO
+   =========================== */
+.rail-tab {
+  border-radius: 12px;
+  gap: 4px;
+  min-height: 66px;
+  padding: 8px 4px;
+}
+.rail-tab__label {
+  display: block;
+  font: 700 8px/1 "Martian Mono", monospace;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: currentColor;
+  white-space: nowrap;
+}
+.rail-tab__idx { display: none; }
+.rail-tab.is-active .rail-tab__label { color: var(--arc-cyan); }
+.rail-tab:hover { transform: translateY(-1px); }
+.rail-tab__icon svg { width: 21px; height: 21px; }
+.rail-tab.is-active .rail-tab__icon { animation: arcFloat 2.8s ease-in-out infinite; }
+
+.hero { padding-block: clamp(14px, 1.8vw, 22px) clamp(14px, 1.8vw, 20px); }
+.hero-title { font-size: clamp(1.9rem, 3.6vw, 3.2rem); margin-top: 8px; max-width: 20ch; }
+.hero-lead { margin-top: 10px; font-size: .92rem; }
+.hero-chips { margin-top: 12px; }
+.hero-ghost { font-size: clamp(3.6rem, 8vw, 7rem); }
+.hero-side { gap: 8px; }
+.hero::before { opacity: .45; }
+
+.top-in { min-height: 46px; }
+.foot-in { gap: 16px; }
+
+@media (max-width: 640px) {
+  .rail-tab { min-height: 56px; padding: 6px 2px; }
+  .rail-tab__label { font-size: 7px; letter-spacing: .02em; }
+  .rail-tab__icon svg { width: 19px; height: 19px; }
+  .hero-title { font-size: clamp(1.7rem, 8.5vw, 2.4rem); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rail-tab.is-active .rail-tab__icon,
+  .arcade-mission__glyph,
+  .arcade-reward,
+  .arcade-streak__flame,
+  .arcade-quest,
+  .arcade-xp__bar span,
+  .arcade-combo,
+  .arcade-progress-panel,
+  .arcade-toast {
+    animation: none !important;
+  }
+}
+
+/* Mobile board-first: compact hero + hide spec sheet */
+@media (max-width: 640px) {
+  .hero-side { display: none !important; }
+  .hero {
+    padding-block: 10px 12px;
+    background: linear-gradient(180deg, rgba(30,20,54,.72), rgba(14,10,26,.35));
+  }
+  .hero::after { width: 72px; }
+  .hero-in { gap: 0; }
+  .hero-title { margin-top: 4px; font-size: clamp(1.45rem, 7.2vw, 2rem); line-height: 1; }
+  .hero-lead { margin-top: 6px; font-size: 12px; line-height: 1.4; }
+  .hero-chips { display: none; }
+  .hero-ghost { display: none; }
+  .hero-kicker__line { display: none; }
+  .hero-kicker__tag { display: none; }
+  .hero-kicker { gap: 6px; }
+  .hero .eyebrow { font-size: 9px; }
+
+  .arcade-hud { margin-bottom: 10px; }
+  .arcade-player { padding: 8px 10px; gap: 10px; }
+  .arcade-player__next { margin-top: 4px; }
+  .arcade-streak, .arcade-quest { padding: 8px 10px; }
+  .arcade-streak__flame { font-size: 22px; }
+  .arcade-streak__num { font-size: 22px; }
+  .page { padding-top: 12px; }
+}

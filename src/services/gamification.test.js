@@ -3,6 +3,7 @@ import {
   applyGamificationEvent,
   defaultGamificationState,
   levelForXp,
+  normalizeGamificationState,
   rankForLevel,
 } from "./gamification.js";
 
@@ -54,5 +55,30 @@ describe("gamification", () => {
     const r = applyGamificationEvent(defaultGamificationState(d), "puzzle_wrong", d);
     expect(r.state.xp).toBe(0);
     expect(r.state.stats.puzzlesWrong).toBe(1);
+  });
+
+  it("normalizes loaded state, resets expired quest and broken streak", () => {
+    const d = new Date("2026-01-10T10:00:00Z");
+    const saved = {
+      xp: 450,
+      level: 1,
+      streakDays: 6,
+      lastActiveDay: "2026-01-05",
+      quest: { day: "2026-01-05", id: "fix_3_mistakes", progress: 2, claimed: false },
+      stats: { puzzlesCorrect: 4 },
+    };
+    const n = normalizeGamificationState(saved, d);
+    expect(n.level).toBe(3);
+    expect(n.streakDays).toBe(0);
+    expect(n.quest.day).toBe("2026-01-10");
+    expect(n.quest.progress).toBe(0);
+    expect(n.stats.puzzlesCorrect).toBe(4);
+  });
+
+  it("keeps streak alive when last active was yesterday", () => {
+    const d = new Date("2026-01-10T10:00:00Z");
+    const saved = { xp: 20, streakDays: 4, lastActiveDay: "2026-01-09" };
+    const n = normalizeGamificationState(saved, d);
+    expect(n.streakDays).toBe(4);
   });
 });

@@ -100,6 +100,18 @@ function sameId(a, b) {
   return a != null && b != null && String(a) === String(b);
 }
 
+function QuestPips({ progress = 0, target = 3 }) {
+  const total = Math.max(1, Number(target) || 3);
+  const done = Math.max(0, Math.min(total, Number(progress) || 0));
+  return (
+    <span className="pz-pips" aria-hidden="true">
+      {Array.from({ length: total }, (_, i) => (
+        <span key={i} className={i < done ? "is-on" : ""} />
+      ))}
+    </span>
+  );
+}
+
 export default function Puzzles({
   engine,
   analysis: _analysis,
@@ -124,32 +136,55 @@ export default function Puzzles({
         </span>
       </div>
 
-      <div className="puzzle-mode-switch">
-        <span className="micro puzzle-mode-switch__label">Mode</span>
-        <div className="segmented segmented--sm puzzle-mode-switch__control" role="group" aria-label="Puzzle mode">
+      <div className="puzzle-mode-switch pz-mode-switch">
+        <div
+          className="puzzle-mode-switch__control pz-mode-switch__control"
+          role="group"
+          aria-label="Puzzle mode"
+        >
           <button
             type="button"
-            className={mode === "mistakes" ? "is-active" : ""}
+            className={`pz-mode-tab pz-mode-tab--mistakes ${mode === "mistakes" ? "is-active" : ""}`}
             aria-pressed={mode === "mistakes"}
+            aria-label="Mistake deck"
             onClick={() => setMode("mistakes")}
           >
-            Mistake deck
+            <span className="pz-mode-tab__glyph" aria-hidden="true">⚔️</span>
+            <span className="pz-mode-tab__text">
+              <span className="pz-mode-tab__name">Mistake deck</span>
+              <span className="pz-mode-tab__sub">Refight your old bosses</span>
+            </span>
           </button>
           <button
             type="button"
-            className={mode === "blunder" ? "is-active" : ""}
+            className={`pz-mode-tab pz-mode-tab--blunder ${mode === "blunder" ? "is-active" : ""}`}
             aria-pressed={mode === "blunder"}
+            aria-label="Spot the blunder"
             onClick={() => setMode("blunder")}
           >
-            Spot the blunder
+            <span className="pz-mode-tab__glyph" aria-hidden="true">🎯</span>
+            <span className="pz-mode-tab__text">
+              <span className="pz-mode-tab__name">Spot the blunder</span>
+              <span className="pz-mode-tab__sub">Judge the move, punish it</span>
+            </span>
           </button>
         </div>
       </div>
 
       {mode === "mistakes" ? (
-        <MistakeDeck engine={engine} onGoReview={onGoReview} />
+        <MistakeDeck
+          engine={engine}
+          onGoReview={onGoReview}
+          onGameEvent={onGameEvent}
+          gamification={gamification}
+        />
       ) : (
-        <SpotBlunder engine={engine} onGoReview={onGoReview} />
+        <SpotBlunder
+          engine={engine}
+          onGoReview={onGoReview}
+          onGameEvent={onGameEvent}
+          gamification={gamification}
+        />
       )}
     </>
   );
@@ -409,19 +444,36 @@ function MistakeDeck({ onGoReview, onGameEvent, gamification = null }) {
         : "Wrong"
       : "Solving";
   const newTodayCount = Math.min(dayStat.ids?.length ?? 0, NEW_CARDS_PER_DAY);
+  const questProgress = gamification?.quest?.progress ?? 0;
+  const questTarget = gamification?.quest?.target ?? 3;
+  const boardState = solvedFen
+    ? "good"
+    : feedback?.kind === "bad" || answered
+      ? "bad"
+      : feedback?.kind === "near"
+        ? "near"
+        : "";
+  const earnedXp = solvedFen ? (hadWrong ? 20 : 10) : 0;
   if (loading) {
-    return <p className="rail-note">Loading mistake deck…</p>;
+    return (
+      <div className="pz-loading" role="status">
+        <span className="pz-loading__spinner" aria-hidden="true" />
+        <span>Summoning mistake deck…</span>
+      </div>
+    );
   }
 
   if (!activeCards.length) {
     return (
-      <div className="empty-state">
+      <div className="empty-state pz-empty">
+        <span className="pz-empty__glyph" aria-hidden="true">🛡️</span>
+        <span className="pz-empty__kicker">NO BOSSES YET</span>
         <h2 className="empty-state__title">No mistake cards yet.</h2>
         <p className="empty-state__text">
           Analyse a game in Game Review first. Mistakes, misses, and blunders become cards here.
         </p>
         {notice ? <p className="feedback is-bad" role="status">{notice}</p> : null}
-        <button type="button" className="plaque plaque--sun" onClick={onGoReview}>
+        <button type="button" className="plaque plaque--sun pz-btn pz-btn--primary" onClick={onGoReview}>
           Go to Game Review
         </button>
       </div>
@@ -430,20 +482,24 @@ function MistakeDeck({ onGoReview, onGameEvent, gamification = null }) {
 
   if (!card && !practiceAhead) {
     return (
-      <div className="empty-state">
+      <div className="empty-state pz-empty pz-empty--clear">
+        <span className="pz-empty__glyph" aria-hidden="true">🌙</span>
+        <span className="pz-empty__kicker">QUEST CLEARED</span>
         <h2 className="empty-state__title">Today is clear.</h2>
         <p className="empty-state__text">
           No cards due now. Next due: {localDayLabel(nextDueAt)}.
         </p>
-        <p className="rail-note">
-          Due now: {dueCount} · Total active: {activeCards.length} · New today: {Math.min(dayStat.ids?.length ?? 0, NEW_CARDS_PER_DAY)}/{NEW_CARDS_PER_DAY}
-        </p>
+        <div className="pz-empty__stats">
+          <span className="pz-mini-stat"><b>{dueCount}</b> due now</span>
+          <span className="pz-mini-stat"><b>{activeCards.length}</b> bosses</span>
+          <span className="pz-mini-stat"><b>{newTodayCount}/{NEW_CARDS_PER_DAY}</b> new today</span>
+        </div>
         {notice ? <p className="feedback is-bad" role="status">{notice}</p> : null}
-        <div className="rail-actions">
-          <button type="button" className="plaque plaque--sun" onClick={() => { setPracticeAhead(true); setQueueIndex(0); resetCardState(); }}>
+        <div className="pz-empty__actions">
+          <button type="button" className="plaque plaque--sun pz-btn pz-btn--primary" onClick={() => { setPracticeAhead(true); setQueueIndex(0); resetCardState(); }}>
             Practice ahead
           </button>
-          <button type="button" className="plaque plaque--line" onClick={onGoReview}>
+          <button type="button" className="plaque plaque--line pz-btn pz-btn--ghost" onClick={onGoReview}>
             Go to Game Review
           </button>
         </div>
@@ -452,101 +508,132 @@ function MistakeDeck({ onGoReview, onGameEvent, gamification = null }) {
   }
 
   return (
-    <div className="trainer-grid puzzle-layout">
-      <div className="work-col puzzle-work-col">
-        <div className="board-meta puzzle-board-meta">
-          <span className="micro puzzle-board-meta__left">
+    <div className="trainer-grid puzzle-layout pz-layout">
+      <div className="work-col puzzle-work-col pz-board-col">
+        <div className="board-meta puzzle-board-meta pz-board-meta">
+          <span className="micro puzzle-board-meta__left pz-round-chip">
+            <span className="pz-round-chip__dot" aria-hidden="true" />
             {practiceAhead ? "Practice ahead" : "Today"} · {pad(safeIndex + 1)}/{pad(queue.length)}
           </span>
-          <span className={`puzzle-status puzzle-status--${status.toLowerCase()}`} role="status" aria-live="polite">
+          <span className={`puzzle-status puzzle-status--${status.toLowerCase()} pz-status pz-status--${status.toLowerCase()}`} role="status" aria-live="polite">
             {status}
           </span>
         </div>
 
-        <div className="board-plate">
+        <div className={`board-plate pz-board-plate ${boardState ? `is-${boardState}` : ""}`}>
           <span className="tick tick--tl" aria-hidden="true" />
           <span className="tick tick--tr" aria-hidden="true" />
           <span className="tick tick--bl" aria-hidden="true" />
           <span className="tick tick--br" aria-hidden="true" />
-          <div className="board-wrap">
+          <div className="board-wrap pz-board-wrap">
             {boardOptions ? <Chessboard options={boardOptions} /> : null}
           </div>
+          {solvedFen ? (
+            <div className="pz-reward-pop" aria-hidden="true">
+              <span className="pz-reward-pop__xp">+{earnedXp} XP</span>
+              {sessionStreak > 1 ? <span className="pz-reward-pop__combo">COMBO ×{sessionStreak}</span> : null}
+            </div>
+          ) : null}
         </div>
 
-        <div className="puzzle-key-stats" aria-label="Puzzle stats">
-          <div className="puzzle-key-stat">
-            <span className="puzzle-key-stat__k">Due</span>
-            <span className="puzzle-key-stat__v">{dueCount}</span>
+        <div className="puzzle-key-stats pz-stats" aria-label="Puzzle stats">
+          <div className="puzzle-key-stat pz-stat pz-stat--due">
+            <span className="pz-stat__icon" aria-hidden="true">📋</span>
+            <span className="pz-stat__body">
+              <span className="puzzle-key-stat__k pz-stat__k">Due</span>
+              <span className="puzzle-key-stat__v pz-stat__v">{dueCount}</span>
+            </span>
           </div>
-          <div className="puzzle-key-stat">
-            <span className="puzzle-key-stat__k">New</span>
-            <span className="puzzle-key-stat__v">{newTodayCount}/{NEW_CARDS_PER_DAY}</span>
+          <div className="puzzle-key-stat pz-stat pz-stat--new">
+            <span className="pz-stat__icon" aria-hidden="true">✨</span>
+            <span className="pz-stat__body">
+              <span className="puzzle-key-stat__k pz-stat__k">New today</span>
+              <span className="puzzle-key-stat__v pz-stat__v">{newTodayCount}/{NEW_CARDS_PER_DAY}</span>
+            </span>
           </div>
-          <div className="puzzle-key-stat">
-            <span className="puzzle-key-stat__k">Streak</span>
-            <span className="puzzle-key-stat__v">{sessionStreak}</span>
+          <div className="puzzle-key-stat pz-stat pz-stat--streak">
+            <span className="pz-stat__icon" aria-hidden="true">🔥</span>
+            <span className="pz-stat__body">
+              <span className="puzzle-key-stat__k pz-stat__k">Combo</span>
+              <span className="puzzle-key-stat__v pz-stat__v">×{sessionStreak}</span>
+            </span>
           </div>
         </div>
       </div>
 
-      <aside className="rail puzzle-rail">
-        <div className="puzzle-rail__head">
-          <span className="eyebrow">{practiceAhead ? "Practice ahead" : "Today’s deck"}</span>
-          <p className="rail-prompt puzzle-rail__prompt">
+      <aside className="rail puzzle-rail pz-rail">
+        <div className="puzzle-rail__head pz-prompt">
+          <span className="pz-kicker">{practiceAhead ? "Practice ahead" : "Your turn · Today’s deck"}</span>
+          <p className="rail-prompt puzzle-rail__prompt pz-prompt__text">
             Find the best move for {side === "w" ? "White" : "Black"}.
           </p>
         </div>
 
-        <div className="arcade-mission arcade-mission--boss">
-          <div className="arcade-mission__head">
-            <span className="arcade-mission__glyph" aria-hidden="true">👾</span>
-            <div>
-              <span className="arcade-mission__k">BOSS MISTAKE</span>
-              <p className="arcade-mission__title">{card ? `Fix ${card.playedSan || "this move"}` : "No boss loaded"}</p>
+        <div className="arcade-mission arcade-mission--boss pz-boss">
+          <div className="arcade-mission__head pz-boss__head">
+            <span className="arcade-mission__glyph pz-boss__glyph" aria-hidden="true">👾</span>
+            <div className="pz-boss__titles">
+              <span className="arcade-mission__k pz-boss__k">BOSS MISTAKE</span>
+              <p className="arcade-mission__title pz-boss__title">
+                {card ? `Fix ${card.playedSan || "this move"}` : "No boss loaded"}
+              </p>
             </div>
+            <span className="pz-reward-chip arcade-reward">+10 XP</span>
           </div>
-          <p className="arcade-mission__sub">
-            Daily quest: {gamification?.quest?.progress ?? 0}/{gamification?.quest?.target ?? 3} fixed
-            <span className="arcade-reward">+10 XP</span>
-            {sessionStreak > 1 ? <span className="arcade-combo">COMBO ×{sessionStreak}</span> : null}
-          </p>
+          <div className="pz-boss__meta">
+            <div className="pz-quest">
+              <span className="pz-quest__label">
+                Daily quest
+                <QuestPips progress={questProgress} target={questTarget} />
+              </span>
+              <span className="pz-quest__value">
+                {questProgress}/{questTarget} fixed
+              </span>
+            </div>
+            {sessionStreak > 1 ? (
+              <span className="pz-combo arcade-combo">🔥 COMBO ×{sessionStreak}</span>
+            ) : (
+              <span className="pz-combo pz-combo--idle">Combo ready</span>
+            )}
+          </div>
         </div>
 
-        <div className="puzzle-action-card">
-          <div className="puzzle-feedback-slot" aria-live="polite">
+        <div className={`puzzle-action-card pz-action-card ${feedback ? `is-${feedback.kind}` : ""}`}>
+          <div className="puzzle-feedback-slot pz-feedback" aria-live="polite">
             {feedback ? (
-              <p className={`feedback is-${feedback.kind}`} role="status">
+              <p className={`feedback is-${feedback.kind} pz-feedback__msg`} role="status">
                 {feedback.text}
               </p>
             ) : (
-              <p className="rail-note puzzle-feedback-slot__hint">
-                Drag a piece on the board. The move you played back then is not the answer.
+              <p className="rail-note puzzle-feedback-slot__hint pz-feedback__hint">
+                <span className="pz-feedback__icon" aria-hidden="true">♞</span>
+                <span>Drag a piece on the board. The move you played back then is not the answer.</span>
               </p>
             )}
             {answered ? (
-              <p className="rail-note puzzle-why">
-                <span className="puzzle-why__label">Why:</span> {whyText}
+              <p className="rail-note puzzle-why pz-why">
+                <span className="puzzle-why__label pz-why__label">Why:</span> {whyText}
               </p>
             ) : null}
-            {notice ? <p className="feedback is-bad" role="status">{notice}</p> : null}
+            {notice ? <p className="feedback is-bad pz-feedback__msg" role="status">{notice}</p> : null}
           </div>
 
-          <div className="puzzle-primary-action">
+          <div className="puzzle-primary-action pz-actions">
             {answered ? (
-              <button type="button" className="plaque plaque--sun puzzle-primary-btn" onClick={goNext}>
+              <button type="button" className="plaque plaque--sun puzzle-primary-btn pz-btn pz-btn--primary" onClick={goNext}>
                 {safeIndex === queue.length - 1 ? "Start over" : "Next puzzle"}
               </button>
             ) : (
-              <button type="button" className="plaque plaque--sun puzzle-primary-btn" onClick={handleReveal}>
+              <button type="button" className="plaque plaque--line puzzle-primary-btn pz-btn pz-btn--secondary" onClick={handleReveal}>
                 Show answer
               </button>
             )}
           </div>
         </div>
 
-        <details className="puzzle-details">
-          <summary className="puzzle-details__summary">Details</summary>
-          <div className="rail-specs puzzle-details__specs">
+        <details className="puzzle-details pz-details">
+          <summary className="puzzle-details__summary pz-details__summary">Details</summary>
+          <div className="rail-specs puzzle-details__specs pz-details__specs">
             <div className="spec">
               <span className="spec__k">Source move</span>
               <span className="spec__lead" aria-hidden="true" />
@@ -584,14 +671,14 @@ function MistakeDeck({ onGoReview, onGameEvent, gamification = null }) {
           </div>
         </details>
 
-        <div className="rail-actions puzzle-secondary-actions">
-          <button type="button" className="plaque plaque--line plaque--sm puzzle-secondary-btn" onClick={handleDelete}>
+        <div className="rail-actions puzzle-secondary-actions pz-secondary-actions">
+          <button type="button" className="plaque plaque--line plaque--sm puzzle-secondary-btn pz-btn pz-btn--ghost pz-btn--sm" onClick={handleDelete}>
             Remove card
           </button>
           {practiceAhead ? (
             <button
               type="button"
-              className="plaque plaque--line plaque--sm puzzle-secondary-btn"
+              className="plaque plaque--line plaque--sm puzzle-secondary-btn pz-btn pz-btn--ghost pz-btn--sm"
               onClick={() => { setPracticeAhead(false); setQueueIndex(0); resetCardState(); }}
             >
               Back to today
@@ -599,7 +686,7 @@ function MistakeDeck({ onGoReview, onGameEvent, gamification = null }) {
           ) : (
             <button
               type="button"
-              className="plaque plaque--line plaque--sm puzzle-secondary-btn"
+              className="plaque plaque--line plaque--sm puzzle-secondary-btn pz-btn pz-btn--ghost pz-btn--sm"
               onClick={() => { setPracticeAhead(true); setQueueIndex(0); resetCardState(); }}
             >
               Practice ahead
@@ -828,19 +915,36 @@ function SpotBlunder({ engine, onGoReview, onGameEvent, gamification = null }) {
   const verdictColor = item ? CLASS_COLORS[item.classification] ?? "var(--ink-muted)" : "var(--ink-muted)";
   const status = !answer ? "Solving" : result?.correct ? "Correct" : "Wrong";
   const showNext = answer && (!punishStage || punishSolved || (punishStage && !punishTarget && !punishLoading));
+  const questProgress = gamification?.quest?.progress ?? 0;
+  const questTarget = gamification?.quest?.target ?? 3;
+  const boardState = punishSolved || punishFeedback?.kind === "good"
+    ? "good"
+    : punishStage
+      ? (punishAttempt || punishFeedback?.kind === "near" ? "near" : "")
+      : result
+        ? (result.correct ? "good" : "bad")
+        : "";
+  const rewardPop = punishSolved ? "PUNISH!" : result?.correct ? "+10 XP" : null;
   if (loading) {
-    return <p className="rail-note">Loading blunder drills…</p>;
+    return (
+      <div className="pz-loading" role="status">
+        <span className="pz-loading__spinner" aria-hidden="true" />
+        <span>Scouting blunder drills…</span>
+      </div>
+    );
   }
 
   if (!items.length) {
     return (
-      <div className="empty-state">
+      <div className="empty-state pz-empty">
+        <span className="pz-empty__glyph" aria-hidden="true">🎯</span>
+        <span className="pz-empty__kicker">NO DRILLS YET</span>
         <h2 className="empty-state__title">No drills yet.</h2>
         <p className="empty-state__text">
           Analyse games in Game Review first. This drill mixes safe moves and blunders from your archive.
         </p>
         {notice ? <p className="feedback is-bad" role="status">{notice}</p> : null}
-        <button type="button" className="plaque plaque--sun" onClick={onGoReview}>
+        <button type="button" className="plaque plaque--sun pz-btn pz-btn--primary" onClick={onGoReview}>
           Go to Game Review
         </button>
       </div>
@@ -848,105 +952,138 @@ function SpotBlunder({ engine, onGoReview, onGameEvent, gamification = null }) {
   }
 
   return (
-    <div className="trainer-grid puzzle-layout">
-      <div className="work-col puzzle-work-col">
-        <div className="board-meta puzzle-board-meta">
-          <span className="micro puzzle-board-meta__left">
+    <div className="trainer-grid puzzle-layout pz-layout">
+      <div className="work-col puzzle-work-col pz-board-col">
+        <div className="board-meta puzzle-board-meta pz-board-meta">
+          <span className="micro puzzle-board-meta__left pz-round-chip">
+            <span className="pz-round-chip__dot" aria-hidden="true" />
             Drill {pad(safeIndex + 1)}/{pad(items.length)}
           </span>
-          <span className={`puzzle-status puzzle-status--${status.toLowerCase()}`} role="status" aria-live="polite">
+          <span className={`puzzle-status puzzle-status--${status.toLowerCase()} pz-status pz-status--${status.toLowerCase()}`} role="status" aria-live="polite">
             {status}
           </span>
         </div>
 
-        <div className="board-plate">
+        <div className={`board-plate pz-board-plate ${boardState ? `is-${boardState}` : ""}`}>
           <span className="tick tick--tl" aria-hidden="true" />
           <span className="tick tick--tr" aria-hidden="true" />
           <span className="tick tick--bl" aria-hidden="true" />
           <span className="tick tick--br" aria-hidden="true" />
-          <div className="board-wrap">
+          <div className="board-wrap pz-board-wrap">
             {boardOptions ? <Chessboard options={boardOptions} /> : null}
           </div>
+          {rewardPop ? (
+            <div className="pz-reward-pop" aria-hidden="true">
+              <span className="pz-reward-pop__xp">{rewardPop}</span>
+              {sessionStreak > 1 ? <span className="pz-reward-pop__combo">COMBO ×{sessionStreak}</span> : null}
+            </div>
+          ) : null}
         </div>
 
-        <div className="puzzle-key-stats" aria-label="Drill stats">
-          <div className="puzzle-key-stat">
-            <span className="puzzle-key-stat__k">Drill</span>
-            <span className="puzzle-key-stat__v">{safeIndex + 1}/{items.length}</span>
+        <div className="puzzle-key-stats pz-stats" aria-label="Drill stats">
+          <div className="puzzle-key-stat pz-stat pz-stat--due">
+            <span className="pz-stat__icon" aria-hidden="true">🎯</span>
+            <span className="pz-stat__body">
+              <span className="puzzle-key-stat__k pz-stat__k">Drill</span>
+              <span className="puzzle-key-stat__v pz-stat__v">{safeIndex + 1}/{items.length}</span>
+            </span>
           </div>
-          <div className="puzzle-key-stat">
-            <span className="puzzle-key-stat__k">Correct</span>
-            <span className="puzzle-key-stat__v">{sessionCorrect}</span>
+          <div className="puzzle-key-stat pz-stat pz-stat--new">
+            <span className="pz-stat__icon" aria-hidden="true">✅</span>
+            <span className="pz-stat__body">
+              <span className="puzzle-key-stat__k pz-stat__k">Correct</span>
+              <span className="puzzle-key-stat__v pz-stat__v">{sessionCorrect}</span>
+            </span>
           </div>
-          <div className="puzzle-key-stat">
-            <span className="puzzle-key-stat__k">Streak</span>
-            <span className="puzzle-key-stat__v">{sessionStreak}</span>
+          <div className="puzzle-key-stat pz-stat pz-stat--streak">
+            <span className="pz-stat__icon" aria-hidden="true">🔥</span>
+            <span className="pz-stat__body">
+              <span className="puzzle-key-stat__k pz-stat__k">Combo</span>
+              <span className="puzzle-key-stat__v pz-stat__v">×{sessionStreak}</span>
+            </span>
           </div>
         </div>
       </div>
 
-      <aside className="rail puzzle-rail">
-        <div className="puzzle-rail__head">
-          <span className="eyebrow">Spot the blunder</span>
-          <p className="rail-prompt puzzle-rail__prompt">
+      <aside className="rail puzzle-rail pz-rail">
+        <div className="puzzle-rail__head pz-prompt">
+          <span className="pz-kicker">Your turn · Spot the blunder</span>
+          <p className="rail-prompt puzzle-rail__prompt pz-prompt__text">
             {punishStage
               ? "Find the punish. Drag the move that makes the blunder hurt."
               : "Was this move safe?"}
           </p>
         </div>
 
-        <div className="arcade-mission arcade-mission--boss">
-          <div className="arcade-mission__head">
-            <span className="arcade-mission__glyph" aria-hidden="true">🎯</span>
-            <div>
-              <span className="arcade-mission__k">BOSS CHECK</span>
-              <p className="arcade-mission__title">{item?.kind === "blunder" ? "Punish the blunder" : "Spot the trap"}</p>
+        <div className="arcade-mission arcade-mission--boss pz-boss">
+          <div className="arcade-mission__head pz-boss__head">
+            <span className="arcade-mission__glyph pz-boss__glyph" aria-hidden="true">🎯</span>
+            <div className="pz-boss__titles">
+              <span className="arcade-mission__k pz-boss__k">BOSS CHECK</span>
+              <p className="arcade-mission__title pz-boss__title">
+                {item?.kind === "blunder" ? "Punish the blunder" : "Spot the trap"}
+              </p>
             </div>
+            <span className="pz-reward-chip arcade-reward">+10 XP</span>
           </div>
-          <p className="arcade-mission__sub">
-            Daily quest: {gamification?.quest?.progress ?? 0}/{gamification?.quest?.target ?? 3}
-            <span className="arcade-reward">+10 XP</span>
-            {sessionStreak > 1 ? <span className="arcade-combo">COMBO ×{sessionStreak}</span> : null}
-          </p>
+          <div className="pz-boss__meta">
+            <div className="pz-quest">
+              <span className="pz-quest__label">
+                Daily quest
+                <QuestPips progress={questProgress} target={questTarget} />
+              </span>
+              <span className="pz-quest__value">
+                {questProgress}/{questTarget} fixed
+              </span>
+            </div>
+            {sessionStreak > 1 ? (
+              <span className="pz-combo arcade-combo">🔥 COMBO ×{sessionStreak}</span>
+            ) : (
+              <span className="pz-combo pz-combo--idle">Combo ready</span>
+            )}
+          </div>
         </div>
 
-        <div className="puzzle-action-card">
-          <div className="puzzle-feedback-slot" aria-live="polite">
+        <div className={`puzzle-action-card pz-action-card ${boardState ? `is-${boardState}` : ""}`}>
+          <div className="puzzle-feedback-slot pz-feedback" aria-live="polite">
             {!punishStage && !result ? (
-              <p className="rail-note puzzle-feedback-slot__hint">
-                Position shown after the played move. Judge the move, then answer.
+              <p className="rail-note puzzle-feedback-slot__hint pz-feedback__hint">
+                <span className="pz-feedback__icon" aria-hidden="true">♟</span>
+                <span>Position shown after the played move. Judge the move, then answer.</span>
               </p>
             ) : null}
 
             {result && !punishStage ? (
-              <p className={`feedback is-${result.correct ? "good" : "bad"}`} role="status">
+              <p className={`feedback is-${result.correct ? "good" : "bad"} pz-feedback__msg`} role="status">
                 {result.text}
               </p>
             ) : null}
 
             {result && !punishStage && item?.kind === "blunder" ? (
-              <p className="rail-note puzzle-why">
-                <span className="puzzle-why__label">Why:</span>{" "}
+              <p className="rail-note puzzle-why pz-why">
+                <span className="puzzle-why__label pz-why__label">Why:</span>{" "}
                 {explainReason(item?.reason, { classification: item?.classification, san: item?.playedSan })}
               </p>
             ) : null}
 
-            {punishLoading ? <p className="rail-note" role="status">Finding punish line…</p> : null}
+            {punishLoading ? <p className="rail-note pz-feedback__loading" role="status">Finding punish line…</p> : null}
             {punishFeedback ? (
-              <p className={`feedback is-${punishFeedback.kind}`} role="status">
+              <p className={`feedback is-${punishFeedback.kind} pz-feedback__msg`} role="status">
                 {punishFeedback.text}
               </p>
             ) : null}
-            {notice ? <p className="feedback is-bad" role="status">{notice}</p> : null}
+            {notice ? <p className="feedback is-bad pz-feedback__msg" role="status">{notice}</p> : null}
           </div>
 
-          <div className="puzzle-primary-action">
+          <div className="puzzle-primary-action pz-actions">
             {!answer ? (
               <>
-                <button type="button" className="plaque plaque--sun puzzle-primary-btn" onClick={() => handleAnswer("blunder")}>
+                <button type="button" className="plaque puzzle-primary-btn pz-btn pz-btn--danger pz-choice" onClick={() => handleAnswer("blunder")}>
+                  <span className="pz-choice__icon" aria-hidden="true">💥</span>
                   Blunder
                 </button>
-                <button type="button" className="plaque plaque--line puzzle-secondary-btn" onClick={() => handleAnswer("safe")}>
+                <button type="button" className="plaque puzzle-secondary-btn pz-btn pz-btn--safe pz-choice" onClick={() => handleAnswer("safe")}>
+                  <span className="pz-choice__icon" aria-hidden="true">🛡️</span>
                   Safe
                 </button>
               </>
@@ -954,32 +1091,32 @@ function SpotBlunder({ engine, onGoReview, onGameEvent, gamification = null }) {
 
             {canOfferPunish ? (
               <>
-                <button type="button" className="plaque plaque--sun puzzle-primary-btn" onClick={startPunish}>
+                <button type="button" className="plaque plaque--sun puzzle-primary-btn pz-btn pz-btn--primary" onClick={startPunish}>
                   Find the punish
                 </button>
-                <button type="button" className="plaque plaque--line puzzle-secondary-btn" onClick={goNext}>
+                <button type="button" className="plaque plaque--line puzzle-secondary-btn pz-btn pz-btn--ghost" onClick={goNext}>
                   Next
                 </button>
               </>
             ) : null}
 
             {punishStage && !punishSolved ? (
-              <button type="button" className="plaque plaque--sun puzzle-primary-btn" onClick={goNext}>
+              <button type="button" className="plaque plaque--line puzzle-primary-btn pz-btn pz-btn--ghost" onClick={goNext}>
                 Skip
               </button>
             ) : null}
 
             {showNext && !canOfferPunish ? (
-              <button type="button" className="plaque plaque--sun puzzle-primary-btn" onClick={goNext}>
+              <button type="button" className="plaque plaque--sun puzzle-primary-btn pz-btn pz-btn--primary" onClick={goNext}>
                 {safeIndex === items.length - 1 ? "Start over" : "Next"}
               </button>
             ) : null}
           </div>
         </div>
 
-        <details className="puzzle-details">
-          <summary className="puzzle-details__summary">Details</summary>
-          <div className="rail-specs puzzle-details__specs">
+        <details className="puzzle-details pz-details">
+          <summary className="puzzle-details__summary pz-details__summary">Details</summary>
+          <div className="rail-specs puzzle-details__specs pz-details__specs">
             <div className="spec">
               <span className="spec__k">Played move</span>
               <span className="spec__lead" aria-hidden="true" />

@@ -157,6 +157,30 @@ async function searchLines(client, fen, { depth = 14, multipv = 3, signal } = {}
   const lines = Array.isArray(report?.lines) ? report.lines : [];
   return { aborted: false, lines, bestMove: report?.bestMove ?? null };
 }
+
+function evalTone(score, mate) {
+  const value = typeof mate === "number" && mate !== 0 ? (mate > 0 ? 100000 : -100000) : score;
+  if (!Number.isFinite(value) || Math.abs(value) < 15) return "is-even";
+  return value > 0 ? "is-white" : "is-black";
+}
+
+function describeVerdict({ score, mate }) {
+  if (typeof mate === "number" && mate !== 0) {
+    const side = mate > 0 ? "White" : "Black";
+    const moves = Math.abs(mate);
+    return `${side} mates in ${moves}`;
+  }
+  const pawns = clampScore(score) / 100;
+  const abs = Math.abs(pawns);
+  const side = pawns > 0 ? "White" : "Black";
+  if (abs < 0.25) return "Dead even";
+  if (abs < 0.75) return `${side} slightly better`;
+  if (abs < 1.75) return `${side} is better`;
+  if (abs < 3.5) return `${side} has a clear edge`;
+  if (abs < 6) return `${side} is winning`;
+  return `${side} is dominating`;
+}
+
 export default function Lab({ engine }) {
   const [mode, setMode] = useState("analyse");
   const [fen, setFen] = useState(START_FEN);
@@ -690,6 +714,58 @@ export default function Lab({ engine }) {
   const modeLabel = mode === "analyse" ? "Analyse" : "Edit";
   const turnLabel = turn === "w" ? "White" : "Black";
 
+  const statusMeta =
+    mode === "edit"
+      ? { tone: "edit", label: "Edit mode" }
+      : engineStatus === "searching"
+        ? { tone: "searching", label: "Searching · depth 14" }
+        : engineStatus === "ready"
+          ? { tone: "ready", label: "Engine ready" }
+          : engineStatus === "error"
+            ? { tone: "error", label: "Engine error" }
+            : engine
+              ? { tone: "idle", label: "Engine idle" }
+              : { tone: "idle", label: "Engine warming up" };
+
+  const verdictText =
+    mode === "edit"
+      ? ""
+      : topLine
+        ? describeVerdict(topLine)
+        : engineStatus === "searching"
+          ? "Calculating best line…"
+          : engine
+            ? "No evaluation yet"
+            : "Engine warming up…";
+
+  const fenSpecs = useMemo(() => {
+    if (!isValidFen(fen)) return null;
+    const parts = fen.trim().split(/\s+/);
+    const side = parts[1];
+    const castling = parts[2];
+    const ep = parts[3];
+    const half = parts[4];
+    const full = parts[5];
+    const castleMap = { K: "White O-O", Q: "White O-O-O", k: "Black O-O", q: "Black O-O-O" };
+    const castlingLabel =
+      castling === "-"
+        ? "None"
+        : castling
+            .split("")
+            .map((c) => castleMap[c])
+            .filter(Boolean)
+            .join(" · ") || castling;
+    return [
+      { k: "Turn", v: side === "w" ? "White" : "Black" },
+      { k: "Castling", v: castlingLabel },
+      { k: "En passant", v: ep === "-" ? "None" : ep },
+      { k: "Move clock", v: `${full} · halfmove ${half}` },
+    ];
+  }, [fen]);
+
+  const topLineTone = topLine ? evalTone(topLine.score, topLine.mate) : "is-even";
+  const noticeIsError = Boolean(editError);
+
   return (
     <>
       <div className="section-head">
@@ -699,216 +775,301 @@ export default function Lab({ engine }) {
         <span className="section-head__meta">{modeLabel} · {turnLabel} to move</span>
       </div>
 
-      <div className="lab-layout">
-        <div className="lab-board-col">
-          <div className="board-meta lab-board-meta">
-            <span className="micro">Position</span>
-            <span className="board-meta__readout">{mode === "analyse" ? (engineStatus === "searching" ? "Engine searching…" : "Free analysis") : "Edit board"}</span>
-            <div className="lab-board-meta__actions">
-              <button type="button" className={`plaque plaque--line plaque--sm${mode === "analyse" ? " is-active" : ""}`} aria-pressed={mode === "analyse"} onClick={() => { setPvPreview(null); setMode("analyse"); setEditError(""); clearMessages(); setSelectedSquare(null); }}>Analyse</button>
-              <button type="button" className={`plaque plaque--line plaque--sm${mode === "edit" ? " is-active" : ""}`} aria-pressed={mode === "edit"} onClick={() => { setPvPreview(null); setMode("edit"); setSelectedSquare(null); clearMessages(); }}>Edit</button>
-            </div>
-          </div>
-
-          <div className="board-stage lab-board-stage">
-            <div className="eval-bar lab-eval-bar" role="img" aria-label={`Evaluation ${evalLabel}`}>
-              <span className="eval-bar__fill" style={{ height: `${evalPercent}%` }} />
-              <span className="eval-bar__mid" aria-hidden="true" />
-            </div>
-            <div className="board-wrap">
-              <Chessboard options={boardOptions} />
-            </div>
-          </div>
-
-          {mode === "analyse" && (
-            <div className="lab-top-pv" aria-label="Top engine line">
-              <div className="lab-top-pv__head">
-                <span className="micro">Top line</span>
-                <span className="lab-top-pv__score">{evalLabel}</span>
-                {engineStatus === "searching" && <span className="micro">searching…</span>}
-              </div>
-              <p className="lab-top-pv__line">
-                {topPvText || (engine ? (engineStatus === "searching" ? "Calculating…" : "No line yet.") : "Engine starting…")}
-              </p>
-              <div className="lab-top-pv__actions">
+      <div className="lab-layout lb-layout">
+        <div className="lab-board-col lb-board-col">
+          <section className="lb-stage" aria-label="Board workspace">
+            <div className="lb-stage__bar">
+              <div className="segmented segmented--sm lb-modes" role="group" aria-label="Lab mode">
                 <button
                   type="button"
-                  className="plaque plaque--line plaque--sm"
+                  className={`lb-mode-btn${mode === "analyse" ? " is-active" : ""}`}
+                  aria-pressed={mode === "analyse"}
+                  onClick={() => { setPvPreview(null); setMode("analyse"); setEditError(""); clearMessages(); setSelectedSquare(null); }}
+                >
+                  <span className="lb-mode-btn__glyph" aria-hidden="true">✦</span>
+                  Analyse
+                </button>
+                <button
+                  type="button"
+                  className={`lb-mode-btn lb-mode-btn--edit${mode === "edit" ? " is-active" : ""}`}
+                  aria-pressed={mode === "edit"}
+                  onClick={() => { setPvPreview(null); setMode("edit"); setSelectedSquare(null); clearMessages(); }}
+                >
+                  <span className="lb-mode-btn__glyph" aria-hidden="true">✎</span>
+                  Edit
+                </button>
+              </div>
+              <span className={`lb-status lb-status--${statusMeta.tone}`} role="status">
+                <span className="lb-status__dot" aria-hidden="true" />
+                {statusMeta.label}
+              </span>
+            </div>
+
+            <div className="board-stage lab-board-stage lb-board-stage">
+              <div className="eval-bar lab-eval-bar lb-eval" role="img" aria-label={`Evaluation ${evalLabel}`}>
+                <span className="eval-bar__fill lb-eval__fill" style={{ height: `${evalPercent}%` }} />
+                <span className="eval-bar__mid lb-eval__mid" aria-hidden="true" />
+                <span className="lb-eval__tag lb-eval__tag--top" aria-hidden="true">B</span>
+                <span className="lb-eval__tag lb-eval__tag--bottom" aria-hidden="true">W</span>
+              </div>
+              <div className="board-wrap lb-board-wrap">
+                <Chessboard options={boardOptions} />
+              </div>
+            </div>
+
+            <div className="lb-stage__foot">
+              <span className="lb-turn-chip">
+                <span className={`lb-turn-chip__pawn lb-turn-chip__pawn--${turn}`} aria-hidden="true">{turn === "w" ? "♙" : "♟"}</span>
+                <span>{turnLabel} to move</span>
+              </span>
+              <span className="lb-stage__hint">
+                {mode === "edit" ? "Tap palette piece, then tap a square" : pvPreview ? `Previewing line · ${pvPreview.idx}/${pvPreview.moves.length}` : history.length > 0 ? `${history.length} ${history.length === 1 ? "move" : "moves"} played` : "Drag pieces or tap to move"}
+              </span>
+              <button type="button" className="lb-btn lb-btn--chip" onClick={handleFlip}>
+                <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M7 4v16M7 4L3 8M7 4l4 4M17 20V4M17 20l4-4M17 20l-4-4" /></svg>
+                Flip board
+              </button>
+            </div>
+          </section>
+
+          {mode === "analyse" && (
+            <section
+              className={`lb-verdict${engineStatus === "searching" ? " is-searching" : ""}`}
+              aria-label="Top engine line"
+            >
+              <div className="lb-verdict__head">
+                <span className="lb-kicker">Top line</span>
+                <span className={`lb-score-pill ${topLineTone}${engineStatus === "searching" ? " is-pulsing" : ""}`}>{evalLabel}</span>
+                {engineStatus === "searching" && <span className="lb-verdict__search">searching…</span>}
+              </div>
+              <p className="lb-verdict__headline">{verdictText}</p>
+              <p className="lb-verdict__line">
+                {topPvText || (engine ? (engineStatus === "searching" ? "Calculating…" : "No line yet.") : "Engine starting…")}
+              </p>
+              <div className="lb-verdict__actions">
+                <button
+                  type="button"
+                  className="lb-btn lb-btn--small"
                   onClick={startPvPreview}
                   disabled={!canPreviewPv || Boolean(pvPreview)}
                 >
+                  <svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true" fill="currentColor"><path d="M7 4l13 8-13 8z" /></svg>
                   Preview PV1
                 </button>
                 {pvPreview && (
                   <>
-                    <button type="button" className="plaque plaque--line plaque--sm" onClick={() => stepPvPreview(-1)} disabled={pvPreview.idx === 0}>Prev</button>
-                    <button type="button" className="plaque plaque--line plaque--sm" onClick={() => stepPvPreview(1)} disabled={pvPreview.idx >= pvPreview.moves.length}>Next</button>
-                    <button type="button" className="plaque plaque--line plaque--sm" onClick={exitPvPreview}>Exit preview</button>
-                    <span className="micro">{pvPreview.idx}/{pvPreview.moves.length}</span>
+                    <span className="lb-preview-stepper">
+                      <button type="button" className="lb-btn lb-btn--small lb-btn--icon" onClick={() => stepPvPreview(-1)} disabled={pvPreview.idx === 0} aria-label="Prev">‹</button>
+                      <span className="lb-preview-count">{pvPreview.idx}/{pvPreview.moves.length}</span>
+                      <button type="button" className="lb-btn lb-btn--small lb-btn--icon" onClick={() => stepPvPreview(1)} disabled={pvPreview.idx >= pvPreview.moves.length} aria-label="Next">›</button>
+                    </span>
+                    <button type="button" className="lb-btn lb-btn--small lb-btn--ghost" onClick={exitPvPreview}>Exit preview</button>
                   </>
                 )}
               </div>
-            </div>
+            </section>
           )}
 
-          <div className="lab-primary-actions">
+          <div className="lb-primary-actions">
             {mode === "analyse" ? (
-              <button type="button" className="plaque plaque--sun plaque--sm" onClick={handleAnalyze}>
+              <button type="button" className="lb-btn lb-btn--primary lb-btn--lg" onClick={handleAnalyze}>
+                <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="currentColor"><path d="M12 2l2.2 6.4L21 10l-6.8 1.6L12 18l-2.2-6.4L3 10l6.8-1.6z" /></svg>
                 Analyze
               </button>
             ) : (
-              <button type="button" className="plaque plaque--sun plaque--sm" onClick={handleAnalyseThis}>
+              <button type="button" className="lb-btn lb-btn--primary lb-btn--lg" onClick={handleAnalyseThis}>
+                <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="currentColor"><path d="M12 2l2.2 6.4L21 10l-6.8 1.6L12 18l-2.2-6.4L3 10l6.8-1.6z" /></svg>
                 Analyse this position
               </button>
             )}
-            <button type="button" className="plaque plaque--line plaque--sm" onClick={handleCopyFen}>Copy FEN</button>
-            <button type="button" className="plaque plaque--line plaque--sm" onClick={handleReset}>Reset</button>
             {mode === "analyse" && (
-              <button type="button" className="plaque plaque--line plaque--sm" onClick={handleBack} disabled={history.length === 0 && !pvPreview}>Back</button>
+              <button type="button" className="lb-btn" onClick={handleBack} disabled={history.length === 0 && !pvPreview}>
+                <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 14L4 9l5-5M4 9h10a6 6 0 010 12h-3" /></svg>
+                Back
+              </button>
             )}
+            <button type="button" className="lb-btn" onClick={handleReset}>Reset</button>
           </div>
 
-          <div className="lab-action-status" aria-live="polite">
-            {notice && <p className="note lab-action-status__note" role="status">{notice}</p>}
-            {editError && <p className="notice notice--error lab-action-status__note" role="alert">{editError}</p>}
+          <div className="lb-action-status" aria-live="polite">
+            {notice && <p className={`lb-toast${noticeIsError ? " is-error" : ""}`} role="status">{notice}</p>}
+            {editError && <p className="lb-toast is-error" role="alert">{editError}</p>}
             {copyFallback && (
-              <textarea className="field field--area lab-copy-fallback" rows={2} readOnly value={copyFallback} aria-label="Copy fallback" />
+              <textarea className="field field--area lab-copy-fallback lb-copy-fallback" rows={2} readOnly value={copyFallback} aria-label="Copy fallback" />
             )}
           </div>
 
-          <details ref={setupRef} className="compact-details lab-setup-details">
-            <summary className="compact-details__summary">
-              <span className="micro">Position setup</span>
-              <span className="compact-details__hint">FEN, orientation, side</span>
-            </summary>
-            <div className="compact-details__body">
-              <div className="lab-setup-actions">
-                <button type="button" className="plaque plaque--line plaque--sm" onClick={handleFlip}>Flip board</button>
-                <button type="button" className="plaque plaque--line plaque--sm" onClick={handleCopyLink}>Copy link</button>
-                <button type="button" className="plaque plaque--line plaque--sm" onClick={handleCopyPgn}>Copy PGN</button>
-              </div>
+          <section className="lb-fen-card" aria-label="Position bar">
+            <div className="lb-card-head">
+              <span className="lb-kicker">Position bar</span>
+              <span className="lb-card-head__meta">FEN</span>
+            </div>
+            <textarea
+              className="field field--area lab-fen-input lb-fen-input"
+              rows={2}
+              value={fenInput}
+              onChange={(e) => setFenInput(e.target.value)}
+              aria-label="FEN"
+              spellCheck="false"
+            />
+            <div className="lb-fen-actions">
+              <button type="button" className="lb-btn lb-btn--small lb-btn--cyan" onClick={handleApplyFenInput}>Load FEN</button>
+              <button type="button" className="lb-btn lb-btn--small lb-btn--ghost" onClick={() => { setFenInput(fen); setEditError(""); }}>Use current</button>
+              <span className="lb-fen-actions__spacer" aria-hidden="true" />
+              <button type="button" className="lb-btn lb-btn--small" onClick={handleCopyFen}>Copy FEN</button>
+              <button type="button" className="lb-btn lb-btn--small" onClick={handleCopyLink}>Copy link</button>
+            </div>
 
-              {mode === "edit" && (
-                <div className="lab-setup-turn">
+            {mode === "edit" && (
+              <div className="lb-edit-strip">
+                <div className="lb-edit-strip__side">
                   <span className="micro">Side to move</span>
-                  <div className="segmented segmented--sm lab-turn-row" role="group" aria-label="Side to move">
+                  <div className="segmented segmented--sm lb-turn-row" role="group" aria-label="Side to move">
                     <button type="button" className={turn === "w" ? "is-active" : ""} aria-pressed={turn === "w"} onClick={() => handleSideToMove("w")}>White</button>
                     <button type="button" className={turn === "b" ? "is-active" : ""} aria-pressed={turn === "b"} onClick={() => handleSideToMove("b")}>Black</button>
                   </div>
-                  <div className="lab-edit-actions">
-                    <button type="button" className="plaque plaque--line plaque--sm" onClick={handleStartPosition}>Start position</button>
-                    <button type="button" className="plaque plaque--line plaque--sm" onClick={handleClearBoard}>Clear board</button>
-                  </div>
                 </div>
-              )}
+                <div className="lb-edit-strip__actions">
+                  <button type="button" className="lb-btn lb-btn--small" onClick={handleStartPosition}>Start position</button>
+                  <button type="button" className="lb-btn lb-btn--small" onClick={handleClearBoard}>Clear board</button>
+                </div>
+              </div>
+            )}
+          </section>
 
-              <div>
-                <span className="micro">FEN</span>
-                <textarea
-                  className="field field--area lab-fen-input"
-                  rows={3}
-                  value={fenInput}
-                  onChange={(e) => setFenInput(e.target.value)}
-                  aria-label="FEN"
-                  spellCheck="false"
-                />
-                <div className="lab-fen-actions">
-                  <button type="button" className="plaque plaque--line plaque--sm" onClick={handleApplyFenInput}>Load FEN</button>
-                  <button type="button" className="plaque plaque--line plaque--sm" onClick={() => { setFenInput(fen); setEditError(""); }}>Use current</button>
-                </div>
+          <details ref={setupRef} className="compact-details lab-setup-details lb-details">
+            <summary className="compact-details__summary lb-details__summary">
+              <span className="lb-kicker">Position specs &amp; export</span>
+              <span className="compact-details__hint">Castling, clocks, PGN</span>
+            </summary>
+            <div className="compact-details__body lb-details__body">
+              {fenSpecs && (
+                <dl className="lb-specs" aria-label="Position specs">
+                  {fenSpecs.map((row) => (
+                    <div className="lb-specs__row" key={row.k}>
+                      <dt>{row.k}</dt>
+                      <dd>{row.v}</dd>
+                    </div>
+                  ))}
+                </dl>
+              )}
+              <div className="lab-setup-actions lb-setup-actions">
+                <button type="button" className="lb-btn lb-btn--small" onClick={handleCopyPgn}>Copy PGN</button>
               </div>
             </div>
           </details>
         </div>
 
-        <div className="lab-side">
-          <div className="panel-head">
-            <span className="micro">{mode === "analyse" ? "Engine" : "Editor"}</span>
-            <span className="panel-head__meta">{mode === "analyse" ? `Depth 14 · 3 lines · ${evalLabel}` : "FEN editor"}</span>
-          </div>
-
-          {mode === "analyse" ? (
-            <div className="lab-panel-body">
-              <div className="analysis-lines lab-lines" aria-label="Engine lines">
-                {engineLines.length === 0 ? (
-                  <p className="load-hint">{engineStatus === "searching" ? "Searching position…" : engine ? "No engine lines yet." : "Engine starting…"}</p>
-                ) : (
-                  engineLines.map((line, index) => {
-                    const pvMoves = pvToSan(fen, line.pv || line.move || "");
-                    const first = pvMoves[0]?.uci ?? line.move ?? null;
-                    const pvText = lineToText(pvMoves);
-                    return (
-                      <button
-                        key={`${line.multipv ?? index}-${index}-${line.move ?? "line"}`}
-                        type="button"
-                        className="game-row lab-line-btn"
-                        onClick={() => first && playUci(first)}
-                        disabled={!first || Boolean(pvPreview)}
-                        aria-label={`Play engine line ${line.multipv ?? index + 1}`}
-                      >
-                        <span className="micro lab-line-score">{formatEval(line.score, line.mate)}</span>
-                        <span className="micro">{line.multipv ?? index + 1}.</span>
-                        <span className="lab-line-pv">
-                          {pvText || first || "—"}
-                        </span>
-                      </button>
-                    );
-                  })
-                )}
-              </div>
-
-              <div>
-                <span className="micro">Move history</span>
-                <div className="lab-history-block">
-                  {pgnPreview || <span className="lab-history-empty">No moves yet.</span>}
-                </div>
-                <p className="load-hint lab-history-hint">Click a line to play its first move. Back undoes.</p>
-              </div>
+        <aside className="lab-side lb-side">
+          <section className="lb-side-card" aria-label={mode === "analyse" ? "Engine lines" : "Board editor"}>
+            <div className="panel-head lb-panel-head">
+              <span className="lb-kicker">{mode === "analyse" ? "Engine lines" : "Piece palette"}</span>
+              <span className="panel-head__meta lb-panel-head__meta">{mode === "analyse" ? `Depth 14 · 3 lines · ${evalLabel}` : "FEN editor"}</span>
             </div>
-          ) : (
-            <div className="lab-panel-body">
-              <div>
-                <span className="micro">Piece palette</span>
-                <div className="lab-palette-grid">
-                  {PALETTE.map((p) => {
-                    const selected = !editTool?.erase && editTool?.type === p.type && editTool?.color === p.color;
-                    return (
-                      <button
-                        key={p.label}
-                        type="button"
-                        className={`plaque plaque--line plaque--sm lab-palette-btn${selected ? " is-active" : ""}`}
-                        aria-pressed={selected}
-                        aria-label={p.label}
-                        title={p.label}
-                        onClick={() => { setEditTool({ type: p.type, color: p.color }); setEditError(""); }}
-                      >
-                        {p.glyph}
-                      </button>
-                    );
-                  })}
-                </div>
-                <div className="lab-eraser-row">
-                  <button
-                    type="button"
-                    className={`plaque plaque--line plaque--sm${editTool?.erase ? " is-active" : ""}`}
-                    aria-pressed={Boolean(editTool?.erase)}
-                    aria-label="Eraser"
-                    onClick={() => { setEditTool({ erase: true }); setEditError(""); }}
-                  >
-                    Eraser
-                  </button>
-                </div>
-              </div>
 
-              <div className="note">
-                <span className="micro">Lab note</span>
-                <p className="lab-note-text">
-                  Edit board pieces, then use <strong>Analyse this position</strong>. Castling and en passant clear on edits. Both kings must remain.
-                </p>
+            {mode === "analyse" ? (
+              <div className="lab-panel-body lb-panel-body">
+                <div className="analysis-lines lab-lines lb-lines" aria-label="Engine lines">
+                  {engineLines.length === 0 ? (
+                    <div className={`lb-lines-empty${engineStatus === "searching" ? " is-searching" : ""}`}>
+                      <span className="lb-lines-empty__glyph" aria-hidden="true">♞</span>
+                      <p>{engineStatus === "searching" ? "Searching position…" : engine ? "No engine lines yet." : "Engine starting…"}</p>
+                    </div>
+                  ) : (
+                    engineLines.map((line, index) => {
+                      const pvMoves = pvToSan(fen, line.pv || line.move || "");
+                      const first = pvMoves[0]?.uci ?? line.move ?? null;
+                      const pvText = lineToText(pvMoves);
+                      const tone = evalTone(line.score, line.mate);
+                      return (
+                        <button
+                          key={`${line.multipv ?? index}-${index}-${line.move ?? "line"}`}
+                          type="button"
+                          className={`lb-line-card${index === 0 ? " is-top" : ""}`}
+                          onClick={() => first && playUci(first)}
+                          disabled={!first || Boolean(pvPreview)}
+                          aria-label={`Play engine line ${line.multipv ?? index + 1}`}
+                        >
+                          <span className="lb-line-card__rank" aria-hidden="true">{line.multipv ?? index + 1}</span>
+                          <span className="lb-line-card__main">
+                            <span className="lb-line-card__top">
+                              <span className={`lb-line-score lb-score-pill lb-score-pill--sm ${tone}`}>{formatEval(line.score, line.mate)}</span>
+                              {pvMoves[0]?.san && <span className="lb-line-card__move">{pvMoves[0].san}</span>}
+                              {index === 0 && <span className="lb-line-card__tag">best</span>}
+                            </span>
+                            <span className="lab-line-pv lb-line-card__pv">{pvText || first || "—"}</span>
+                          </span>
+                          <span className="lb-line-card__play" aria-hidden="true">▸</span>
+                        </button>
+                      );
+                    })
+                  )}
+                </div>
+
+                <div className="lb-history">
+                  <div className="lb-history__head">
+                    <span className="lb-kicker">Move history</span>
+                    <span className="lb-history__count">{history.length} {history.length === 1 ? "move" : "moves"}</span>
+                  </div>
+                  <div className="lb-history-block">
+                    {pgnPreview || <span className="lab-history-empty">No moves yet.</span>}
+                  </div>
+                  <p className="load-hint lab-history-hint lb-history-hint">Click a line to play its first move. Back undoes.</p>
+                </div>
               </div>
-            </div>
-          )}
-        </div>
+            ) : (
+              <div className="lab-panel-body lb-panel-body">
+                <div>
+                  {[["w", "White pieces"], ["b", "Black pieces"]].map(([color, label]) => (
+                    <div className="lb-palette-group" key={color}>
+                      <span className="lb-palette-label">
+                        <i className={`lb-palette-dot lb-palette-dot--${color}`} aria-hidden="true" />
+                        {label}
+                      </span>
+                      <div className="lab-palette-grid lb-palette-grid">
+                        {PALETTE.filter((p) => p.color === color).map((p) => {
+                          const selected = !editTool?.erase && editTool?.type === p.type && editTool?.color === p.color;
+                          return (
+                            <button
+                              key={p.label}
+                              type="button"
+                              className={`lb-palette-btn lb-palette-btn--${p.color}${selected ? " is-active" : ""}`}
+                              aria-pressed={selected}
+                              aria-label={p.label}
+                              title={p.label}
+                              onClick={() => { setEditTool({ type: p.type, color: p.color }); setEditError(""); }}
+                            >
+                              {p.glyph}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ))}
+                  <div className="lab-eraser-row lb-eraser-row">
+                    <button
+                      type="button"
+                      className={`lb-btn lb-btn--small lb-btn--eraser${editTool?.erase ? " is-active" : ""}`}
+                      aria-pressed={Boolean(editTool?.erase)}
+                      aria-label="Eraser"
+                      onClick={() => { setEditTool({ erase: true }); setEditError(""); }}
+                    >
+                      <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 16l8-8 6 6-4 4H8zM12 8l4-4 6 6-4 4" /></svg>
+                      Eraser
+                    </button>
+                  </div>
+                </div>
+
+                <div className="lb-note">
+                  <span className="lb-kicker">Lab note</span>
+                  <p className="lab-note-text lb-note-text">
+                    Edit board pieces, then use <strong>Analyse this position</strong>. Castling and en passant clear on edits. Both kings must remain.
+                  </p>
+                </div>
+              </div>
+            )}
+          </section>
+        </aside>
       </div>
     </>
   );

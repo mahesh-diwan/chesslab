@@ -1096,6 +1096,9 @@ export default function GameReview({
     progress && progress.total > 0
       ? Math.round((progress.done / progress.total) * 100)
       : 0;
+  const questProgress = Math.max(0, Number(gamification?.quest?.progress) || 0);
+  const questTarget = Math.max(1, Number(gamification?.quest?.target) || 3);
+  const questRewardXp = gamification?.quest?.rewardXp ?? 50;
 
   let readout = "Awaiting game";
   if (analyzing) {
@@ -1128,7 +1131,7 @@ export default function GameReview({
 
   return (
     <>
-      <div className="section-head">
+      <div className="section-head rv-head">
         <span className="section-head__dot" aria-hidden="true" />
         <span className="section-head__name">Game Review</span>
         <span className="section-head__lead" aria-hidden="true" />
@@ -1143,11 +1146,22 @@ export default function GameReview({
 
       <div className={`review-grid${hasAnalysis ? " has-analysis" : ""}`}>
         {/* Left: load games */}
-        <aside className="load-panel">
+        <aside className="load-panel rv-panel rv-load">
           <div className="panel-head">
             <span className="micro">Load game</span>
-            <span className="panel-head__meta">chess.com</span>
+            <span className="panel-head__meta">Step 1 · chess.com</span>
           </div>
+
+          <ol className="rv-steps" aria-label="How it works">
+            <li className="is-on">
+              <b>1</b>
+              <span>Pick a game</span>
+            </li>
+            <li className={hasAnalysis || analyzing ? "is-on" : ""}>
+              <b>2</b>
+              <span>Analyse</span>
+            </li>
+          </ol>
 
           <form className="load-form" onSubmit={handleFetch}>
             <input
@@ -1161,14 +1175,14 @@ export default function GameReview({
             />
             <button
               type="submit"
-              className="plaque plaque--sun plaque--wide"
+              className="plaque plaque--sun plaque--wide rv-cta"
               disabled={busy}
             >
               {fetching ? "Fetching…" : "Fetch games"}
             </button>
           </form>
 
-          <div className="load-actions">
+          <div className="load-actions rv-load-actions">
             <button
               type="button"
               className="plaque plaque--line plaque--sm"
@@ -1195,7 +1209,7 @@ export default function GameReview({
             />
           </div>
 
-          <details ref={loadRef} className="load-pgn load-secondary">
+          <details ref={loadRef} className="load-pgn load-secondary rv-pgn-details">
             <summary className="micro">Paste PGN / options</summary>
             <label className="load-pgn load-pgn--rating load-secondary__field">
               <span className="micro">Your rating (optional, anchors estimate)</span>
@@ -1291,23 +1305,25 @@ export default function GameReview({
             </p>
           )}
 
-          <div className="load-sub">
-            <span className="micro">Mode</span>
-            <span className="panel-head__meta">Stockfish 19</span>
-          </div>
-          <div className="segmented segmented--sm" role="group" aria-label="Analysis mode">
-            {ANALYSIS_MODES.map((m) => (
-              <button
-                key={m.id}
-                type="button"
-                className={modeId === m.id ? "is-active" : ""}
-                aria-pressed={modeId === m.id}
-                onClick={() => setModeId(m.id)}
-                disabled={analyzing}
-              >
-                {m.label}
-              </button>
-            ))}
+          <div className="rv-mode">
+            <div className="load-sub">
+              <span className="micro">Mode</span>
+              <span className="panel-head__meta">Stockfish 19</span>
+            </div>
+            <div className="segmented segmented--sm rv-mode__control" role="group" aria-label="Analysis mode">
+              {ANALYSIS_MODES.map((m) => (
+                <button
+                  key={m.id}
+                  type="button"
+                  className={modeId === m.id ? "is-active" : ""}
+                  aria-pressed={modeId === m.id}
+                  onClick={() => setModeId(m.id)}
+                  disabled={analyzing}
+                >
+                  {m.label}
+                </button>
+              ))}
+            </div>
           </div>
           {hasAnalysis && analysedPgn && !sameMode(mode, lastRun?.mode ?? (lastRun?.depth ? { kind: lastRun.depth === 16 ? "deep" : "quick", depth: lastRun.depth } : null)) && (
             <button
@@ -1320,7 +1336,7 @@ export default function GameReview({
             </button>
           )}
 
-          <details className="load-secondary load-secondary--archive">
+          <details className="load-secondary load-secondary--archive rv-archive">
             <summary className="micro">Saved games <span className="panel-head__meta">{archive.length}</span></summary>
             {storageNotice && <p className="note" role="status">{storageNotice}</p>}
             {archive.length === 0 ? (
@@ -1359,11 +1375,11 @@ export default function GameReview({
         </aside>
 
         {/* Middle: board */}
-        <div className="work-col" ref={boardRef}>
-          <div className="board-meta">
-            <span className="micro">Review board</span>
+        <div className="work-col rv-board-col" ref={boardRef}>
+          <div className="board-meta rv-boardmeta">
+            <span className="micro rv-boardmeta__k">Review board</span>
             <span
-              className={`board-meta__readout${analyzing ? " is-live" : ""}`}
+              className={`board-meta__readout rv-readout${analyzing ? " is-live" : ""}`}
             >
               {explore.on ? `Explore: ${(explore.sans || []).join(" ") || "make a move"}` : readout}
             </span>
@@ -1381,26 +1397,34 @@ export default function GameReview({
             <PlayerStrip {...metaFor(topSide)} position="top" result={gameMeta?.result} />
           )}
 
-          <div className="board-plate">
+          <div className="board-plate rv-boardplate">
             <span className="tick tick--tl" aria-hidden="true" />
             <span className="tick tick--tr" aria-hidden="true" />
             <span className="tick tick--bl" aria-hidden="true" />
             <span className="tick tick--br" aria-hidden="true" />
 
             {analyzing ? (
-              <div className="board-empty">
-                <span className="board-empty__glyph" aria-hidden="true">
+              <div className="board-empty board-empty--scanning rv-scan">
+                <span className="board-empty__glyph rv-scan__glyph" aria-hidden="true">
                   ♞
                 </span>
+                <p className="rv-scan__title">Analysing your game…</p>
                 <p className="board-empty__text">
                   Stockfish is reading every move. Verdicts land when the scan
                   ends.
                 </p>
-                <div className="progress" aria-hidden="true">
-                  <span
-                    className="progress__fill"
-                    style={{ width: `${progressPct}%` }}
-                  />
+                <div className="rv-scan__bar">
+                  <div className="progress" aria-hidden="true">
+                    <span
+                      className="progress__fill"
+                      style={{ width: `${progressPct}%` }}
+                    />
+                  </div>
+                  <span className="rv-scan__pct">{progressPct}%</span>
+                </div>
+                <div className="rv-scan__meta">
+                  <span>{progress?.stage === "verify" ? "Verifying" : "Analysing"}</span>
+                  <span>{elapsed.toFixed(1)}s</span>
                 </div>
               </div>
             ) : hasAnalysis ? (
@@ -1446,10 +1470,11 @@ export default function GameReview({
                 </div>
               </div>
             ) : (
-              <div className="board-empty">
-                <span className="board-empty__glyph" aria-hidden="true">
+              <div className="board-empty board-empty--idle rv-empty">
+                <span className="board-empty__glyph rv-empty__glyph" aria-hidden="true">
                   ♞
                 </span>
+                <p className="rv-empty__title">Your game report starts here</p>
                 {pgn ? (
                   <>
                     <p className="board-empty__text">
@@ -1457,7 +1482,7 @@ export default function GameReview({
                     </p>
                     <button
                       type="button"
-                      className="plaque plaque--sun plaque--sm"
+                      className="plaque plaque--sun plaque--sm rv-cta"
                       onClick={() => handleAnalyze(pgn)}
                       disabled={busy || !engine}
                     >
@@ -1465,10 +1490,30 @@ export default function GameReview({
                     </button>
                   </>
                 ) : (
-                  <p className="board-empty__text">
-                    Pick a game on the left, or load the sample. Stockfish will
-                    walk every move and stamp a verdict on each one.
-                  </p>
+                  <>
+                    <p className="board-empty__text">
+                      Pick a game on the left, or load the sample. Stockfish will
+                      walk every move and stamp a verdict on each one.
+                    </p>
+                    <ol className="rv-empty__steps">
+                      <li>
+                        <b>1</b>
+                        <span>Pick a game or paste a PGN</span>
+                      </li>
+                      <li>
+                        <b>2</b>
+                        <span>Get a full quest debrief</span>
+                      </li>
+                    </ol>
+                    <button
+                      type="button"
+                      className="plaque plaque--sun plaque--sm rv-cta"
+                      onClick={() => handleAnalyze(SAMPLE_PGN)}
+                      disabled={busy || !engine}
+                    >
+                      Analyse sample game
+                    </button>
+                  </>
                 )}
               </div>
             )}
@@ -1478,7 +1523,7 @@ export default function GameReview({
             <>
               <PlayerStrip {...metaFor(bottomSide)} position="bottom" />
 
-              <div className="transport" role="group" aria-label="Move navigation">
+              <div className="transport rv-transport" role="group" aria-label="Move navigation">
                 <div className="transport__group">
                   <button
                     type="button"
@@ -1589,8 +1634,8 @@ export default function GameReview({
 
         {/* Right: chess.com-style review sidebar */}
         {hasAnalysis && (
-          <aside className="moves-panel">
-            <div className="panel-head">
+          <aside className="moves-panel rv-rail">
+            <div className="panel-head rv-rail__head">
               <span className="micro">Game review</span>
               <span className="panel-head__meta">
                 Stockfish 19 · {modeLabel(lastRun?.mode ?? mode)}
@@ -1598,66 +1643,128 @@ export default function GameReview({
                 {` · ${total} plies`}
               </span>
             </div>
-            {openingName && <p className="note note--flush">Opening: <strong>{openingName}</strong></p>}
+            {openingName && (
+              <p className="note note--flush rv-opening">
+                Opening: <strong>{openingName}</strong>
+              </p>
+            )}
 
-            <EvalGraph
-              points={graphPoints}
-              total={total}
-              ply={safePly}
-              onJump={goTo}
-            />
+            <div className="rv-card rv-graph-card">
+              <div className="rv-card__head">
+                <span className="rv-eyebrow">Eval trail</span>
+                <span className="rv-card__hint">Tap graph to jump</span>
+              </div>
+              <EvalGraph
+                points={graphPoints}
+                total={total}
+                ply={safePly}
+                onJump={goTo}
+              />
+            </div>
 
-            <div className="review-summary">
-              {["w", "b"].map((side) => {
-                const m = metrics?.bySide?.[side];
-                const phases = m?.phases ?? {};
-                const phaseTxt = ["opening", "middlegame", "endgame"]
-                  .map((p) => {
-                    const v = phases?.[p]?.accuracy;
-                    return typeof v === "number" ? `${Math.round(v)}` : "—";
-                  })
-                  .join(" / ");
-                return (
-                <div className="summary-row" key={side}>
-                  <span
-                    className={`player-chip player-chip--${side}`}
-                    aria-hidden="true"
-                  >
-                    {(side === "w" ? whiteName : blackName).trim()[0]?.toUpperCase() ??
-                      side.toUpperCase()}
-                  </span>
-                  <div className="summary-row__main">
-                    <div className="summary-row__top">
-                      <span className="summary-row__name">
-                        {side === "w" ? whiteName : blackName}
-                      </span>
-                      <span
-                        className="summary-row__acc"
-                        style={{ color: accuracyColor(accuracy?.[side]) }}
-                      >
-                        {accuracy?.[side] != null
-                          ? `${accuracy[side].toFixed(1)}%`
-                          : "—"}
-                      </span>
-                    </div>
-                    <div className="summary-row__stats summary-row__stats--primary">
-                      <span>ACPL {typeof m?.acpl === "number" ? m.acpl.toFixed(1) : "—"}</span>
-                      <span>{(() => {
-                        const pr = Number(playerRating);
-                        const anchored = Number.isFinite(pr) && pr > 0 && m?.accuracy != null && m?.acpl != null;
-                        const val = anchored ? estimateRating(m.accuracy, m.acpl, pr) : m?.estRating;
-                        return `${anchored ? "Anchored est." : "Est. rating"} ${val ?? "—"}`;
-                      })()}</span>
-                    </div>
-                    <details className="summary-row__tally-details">
-                      <summary className="micro">More stats</summary>
-                      <div className="summary-row__stats summary-row__stats--extra">
-                        <span title="Opening / Middlegame / Endgame accuracy">O/M/E {phaseTxt}</span>
+            <div className="review-summary rv-report">
+              <div className="rv-report__head">
+                <div>
+                  <span className="rv-eyebrow">Quest debrief</span>
+                  <h3 className="rv-report__title">Game report</h3>
+                </div>
+                {gameMeta?.result && (
+                  <span className="rv-chip rv-chip--gold">{gameMeta.result}</span>
+                )}
+              </div>
+              <div className="rv-report__grid">
+                {["w", "b"].map((side) => {
+                  const m = metrics?.bySide?.[side];
+                  const phases = m?.phases ?? {};
+                  const pr = Number(playerRating);
+                  const anchored =
+                    Number.isFinite(pr) &&
+                    pr > 0 &&
+                    m?.accuracy != null &&
+                    m?.acpl != null;
+                  const estVal = anchored
+                    ? estimateRating(m.accuracy, m.acpl, pr)
+                    : m?.estRating;
+                  const sideName = side === "w" ? whiteName : blackName;
+                  return (
+                    <article
+                      className={`summary-row rv-acc-card rv-acc-card--${side}`}
+                      key={side}
+                    >
+                      <div className="rv-acc-card__top">
+                        <span
+                          className={`player-chip player-chip--${side}`}
+                          aria-hidden="true"
+                        >
+                          {sideName.trim()[0]?.toUpperCase() ?? side.toUpperCase()}
+                        </span>
+                        <span className="summary-row__name">{sideName}</span>
+                        <span className="rv-acc-card__side">
+                          {side === "w" ? "White" : "Black"}
+                        </span>
                       </div>
-                      <div className="summary-row__tally">
+                      <div className="rv-acc-card__score">
+                        <span
+                          className="summary-row__acc"
+                          style={{ color: accuracyColor(accuracy?.[side]) }}
+                        >
+                          {accuracy?.[side] != null
+                            ? accuracy[side].toFixed(1)
+                            : "—"}
+                          <small>%</small>
+                        </span>
+                        <span className="rv-acc-card__caption">Accuracy</span>
+                      </div>
+                      <dl className="rv-acc-card__meta">
+                        <div>
+                          <dt>ACPL</dt>
+                          <dd>
+                            {typeof m?.acpl === "number"
+                              ? m.acpl.toFixed(1)
+                              : "—"}
+                          </dd>
+                        </div>
+                        <div>
+                          <dt>{anchored ? "Anchored est." : "Est. rating"}</dt>
+                          <dd>{estVal ?? "—"}</dd>
+                        </div>
+                      </dl>
+                      <div
+                        className="rv-phases"
+                        title="Opening / Middlegame / Endgame accuracy"
+                      >
+                        {[
+                          ["opening", "Opening"],
+                          ["middlegame", "Middlegame"],
+                          ["endgame", "Endgame"],
+                        ].map(([key, label]) => {
+                          const raw = phases?.[key]?.accuracy;
+                          const num = typeof raw === "number" ? Math.round(raw) : null;
+                          return (
+                            <div className="rv-phase" key={key}>
+                              <span className="rv-phase__k">{label}</span>
+                              <span className="rv-phase__v">
+                                {num ?? "—"}
+                              </span>
+                              <span className="rv-phase__bar" aria-hidden="true">
+                                <i
+                                  style={{
+                                    width: `${Math.min(100, Math.max(0, num ?? 0))}%`,
+                                  }}
+                                />
+                              </span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                      <div className="summary-row__tally rv-tally">
                         {tallies?.[side]?.length ? (
                           tallies[side].map(({ cls, count }) => (
-                            <span className="tally" key={cls} title={cls}>
+                            <span
+                              className="tally rv-tally__chip"
+                              key={cls}
+                              title={`${cls}: ${count}`}
+                            >
                               <MoveBadge classification={cls} size="sm" />
                               <span className="tally__count">{count}</span>
                             </span>
@@ -1666,14 +1773,53 @@ export default function GameReview({
                           <span className="summary-row__none">No moves</span>
                         )}
                       </div>
-                    </details>
-                  </div>
+                    </article>
+                  );
+                })}
+              </div>
+
+              <div className="rv-next-mission">
+                <div className="rv-next-mission__copy">
+                  <span className="rv-eyebrow">Next mission</span>
+                  <p className="rv-next-mission__title">
+                    {mistakePlies.length > 0
+                      ? `${mistakePlies.length} mistake${mistakePlies.length === 1 ? "" : "s"} to conquer`
+                      : "Clean sheet — replay the highlights"}
+                  </p>
                 </div>
-              );
-              })}
+                <div className="rv-next-mission__actions">
+                  {mistakePlies.length > 0 ? (
+                    <button
+                      type="button"
+                      className="plaque plaque--sun plaque--sm rv-cta"
+                      onClick={() => goTo(mistakePlies[0])}
+                    >
+                      Jump to first mistake
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      className="plaque plaque--sun plaque--sm rv-cta"
+                      onClick={() => goTo(1)}
+                      disabled={total === 0}
+                    >
+                      Replay from move 1
+                    </button>
+                  )}
+                  {onTrainMistakes && (
+                    <button
+                      type="button"
+                      className="plaque plaque--line plaque--sm"
+                      onClick={onTrainMistakes}
+                    >
+                      Train mistakes
+                    </button>
+                  )}
+                </div>
+              </div>
             </div>
 
-            <div className="jump-row">
+            <div className="jump-row rv-jump">
               <button
                 type="button"
                 className="plaque plaque--line plaque--sm"
@@ -1695,26 +1841,40 @@ export default function GameReview({
               </button>
             </div>
 
-            <div className="arcade-mission arcade-mission--boss">
+            <div className="arcade-mission arcade-mission--boss rv-mission">
               <div className="arcade-mission__head">
                 <span className="arcade-mission__glyph" aria-hidden="true">⚔️</span>
-                <div>
+                <div className="rv-mission__titles">
                   <span className="arcade-mission__k">MISSION</span>
                   <p className="arcade-mission__title">{mistakePlies.length > 0 ? `Defeat ${mistakePlies.length} mistake${mistakePlies.length === 1 ? "" : "s"}` : "Clean game"}</p>
                 </div>
+                <span className="rv-chip rv-chip--cyan rv-mission__reward">
+                  +{questRewardXp} XP quest
+                </span>
+              </div>
+              <div className="rv-mission__pips" aria-hidden="true">
+                {Array.from({ length: questTarget }).map((_, i) => (
+                  <span key={i} className={i < questProgress ? "is-on" : ""} />
+                ))}
               </div>
               <p className="arcade-mission__sub">
                 Quest: {gamification?.quest?.progress ?? 0}/{gamification?.quest?.target ?? 3} fixed
-                <span className="arcade-reward">+15 XP review</span>
+                <span className="arcade-reward rv-mission__inline">+15 XP review</span>
               </p>
             </div>
 
             <div
-              className={`move-card${activeMove ? "" : " is-start"}`}
+              className={`move-card rv-card rv-move-card${activeMove ? "" : " is-start"}`}
               style={{ "--card-accent": cardColor }}
             >
               {activeMove ? (
                 <>
+                  <div className="rv-move-card__eyebrow">
+                    <span className="rv-eyebrow">
+                      {retry ? "Retry challenge" : "Move verdict"}
+                    </span>
+                    <span className="rv-move-card__ply">PLY {pad(safePly)}</span>
+                  </div>
                   <div className="move-card__head">
                     <MoveBadge classification={activeMove.classification} size="lg" />
                     <div>
@@ -1810,7 +1970,15 @@ export default function GameReview({
                   </div>
 
                   {retry ? (
-                    <div className="retry-box">
+                    <div className={`retry-box rv-retry-box${retry.solved ? " is-solved" : ""}`}>
+                      <div className="rv-retry-box__head">
+                        <span className="rv-retry-box__icon" aria-hidden="true">
+                          {retry.solved ? "🏆" : "🎯"}
+                        </span>
+                        <span className="rv-eyebrow">
+                          {retry.solved ? "Victory! +20 XP" : "Boss move · find the best continuation"}
+                        </span>
+                      </div>
                       <p
                         className={`feedback retry-box__feedback is-${retry.feedback?.kind ?? "near"}`}
                         role="status"
@@ -1858,6 +2026,10 @@ export default function GameReview({
                 </>
               ) : (
                 <>
+                  <div className="rv-move-card__eyebrow">
+                    <span className="rv-eyebrow">Kick-off</span>
+                    <span className="rv-move-card__ply">PLY 00</span>
+                  </div>
                   <p className="move-card__title">Starting position</p>
                   <p className="move-card__sub">
                     Opening: <strong>{openingName || "Uncommon Opening"}</strong>
@@ -1881,7 +2053,7 @@ export default function GameReview({
             </div>
 
             {moments.length > 0 && (
-              <div className="key-moments">
+              <div className="key-moments rv-keymoments">
                 <div className="panel-head key-moments__head">
                   <span className="micro">Key moments</span>
                   <span className="panel-head__meta">{moments.length}</span>
@@ -1915,7 +2087,7 @@ export default function GameReview({
               </div>
             )}
 
-            <details ref={movesRef} className="move-list-disclosure">
+            <details ref={movesRef} className="move-list-disclosure rv-moves">
               <summary className="panel-head panel-head--moves move-list-disclosure__summary">
                 <span className="micro">Moves</span>
                 <span className="panel-head__meta">{pairs.length} moves</span>

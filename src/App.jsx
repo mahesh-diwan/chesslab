@@ -1,11 +1,21 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import GameReview from "./components/GameReview";
 import Puzzles from "./components/ChessPuzzel";
 import PlayEngine from "./components/PlayEngine";
 import Lab from "./components/Lab";
 import { BrandMark, IconLab, IconPlay, IconPuzzles, IconReview } from "./components/RailIcons";
 import { createEngineClient } from "./engine/stockfish";
-import { applyGamificationEvent, defaultGamificationState, rankForLevel, xpIntoLevel, XP_PER_LEVEL } from "./services/gamification";
+import {
+  applyGamificationEvent,
+  defaultGamificationState,
+  nextRank,
+  normalizeGamificationState,
+  rankForLevel,
+  RANKS,
+  xpIntoLevel,
+  XP_GUIDE,
+  XP_PER_LEVEL,
+} from "./services/gamification";
 import { loadGamification, saveGamification } from "./services/storage";
 import "./App.css";
 
@@ -97,6 +107,8 @@ export default function App() {
   const [puzzlesMode, setPuzzlesMode] = useState("mistakes");
   const [gamification, setGamification] = useState(() => defaultGamificationState());
   const [lastReward, setLastReward] = useState(null);
+  const [showProgress, setShowProgress] = useState(false);
+  const gamificationRef = useRef(gamification);
 
   useEffect(() => {
     const instance = createEngineClient();
@@ -110,8 +122,11 @@ export default function App() {
     let alive = true;
     loadGamification()
       .then((saved) => {
-        if (!alive) return;
-        if (saved) setGamification((prev) => ({ ...prev, ...saved, level: saved.level || prev.level }));
+        if (!alive || !saved) return;
+        const normalized = normalizeGamificationState(saved, new Date());
+        gamificationRef.current = normalized;
+        setGamification(normalized);
+        saveGamification(normalized).catch(() => {});
       })
       .catch(() => {});
     return () => {
@@ -120,17 +135,16 @@ export default function App() {
   }, []);
 
   function onGameEvent(event) {
-    setGamification((prev) => {
-      const { state, reward } = applyGamificationEvent(prev, event, new Date());
-      saveGamification(state).catch(() => {});
-      if (reward.totalXp > 0) {
-        const at = Date.now();
-        const payload = { ...reward, at };
-        setLastReward(payload);
-        setTimeout(() => setLastReward((r) => (r && r.at === at ? null : r)), 2600);
-      }
-      return state;
-    });
+    const prev = gamificationRef.current;
+    const { state, reward } = applyGamificationEvent(prev, event, new Date());
+    gamificationRef.current = state;
+    setGamification(state);
+    saveGamification(state).catch(() => {});
+    if (reward.totalXp > 0) {
+      const at = Date.now();
+      setLastReward({ ...reward, at });
+      setTimeout(() => setLastReward((r) => (r && r.at === at ? null : r)), 2600);
+    }
   }
 
   const tab = TABS.find((t) => t.key === activeTab) ?? TABS[0];
@@ -189,7 +203,7 @@ export default function App() {
         </header>
 
         <div className="arcade-hud shell" aria-label="Player progress">
-          <div className="arcade-player">
+          <section className="arcade-player">
             <div
               className="arcade-avatar"
               aria-hidden="true"
@@ -205,25 +219,43 @@ export default function App() {
                 LVL {gamification.level}
               </span>
               <div className="arcade-xp">
-                <div className="arcade-xp__bar" aria-hidden="true">
+                <div
+                  className="arcade-xp__bar"
+                  role="progressbar"
+                  aria-label="Level progress"
+                  aria-valuemin={0}
+                  aria-valuemax={XP_PER_LEVEL}
+                  aria-valuenow={xpIntoLevel(gamification.xp)}
+                >
                   <span style={{ width: `${(xpIntoLevel(gamification.xp) / XP_PER_LEVEL) * 100}%` }} />
                 </div>
                 <span className="arcade-xp__label">
                   {xpIntoLevel(gamification.xp)}/{XP_PER_LEVEL} XP
                 </span>
               </div>
+              <span className="arcade-player__next">
+                {XP_PER_LEVEL - xpIntoLevel(gamification.xp)} XP to LVL {gamification.level + 1}
+                {nextRank(gamification.level)
+                  ? ` · ${nextRank(gamification.level).icon} ${nextRank(gamification.level).title} at LVL ${nextRank(gamification.level).level}`
+                  : " · top rank"}
+              </span>
             </div>
-          </div>
+          </section>
 
-          <div className="arcade-streak" title="Daily training streak">
+          <section className="arcade-streak" title="Daily training streak">
             <span className="arcade-streak__flame" aria-hidden="true">🔥</span>
             <div>
               <strong className="arcade-streak__num">{gamification.streakDays}</strong>
-              <span className="arcade-streak__label">day streak</span>
+              <span className="arcade-streak__label">
+                {gamification.streakDays === 1 ? "day streak" : "day streak"}
+              </span>
+              <span className="arcade-streak__hint">
+                {gamification.streakDays > 0 ? "Keep it alive today" : "Train today to start"}
+              </span>
             </div>
-          </div>
+          </section>
 
-          <div className="arcade-quest">
+          <section className="arcade-quest">
             <div className="arcade-quest__top">
               <span className="arcade-quest__k">DAILY QUEST</span>
               <span className="arcade-quest__reward">+{gamification.quest.rewardXp} XP</span>
@@ -236,10 +268,78 @@ export default function App() {
             </div>
             <span className="arcade-quest__sub">
               {gamification.quest.claimed
-                ? "Quest complete!"
-                : `${gamification.quest.progress}/${gamification.quest.target} · keep going`}
+                ? "Quest complete! Come back tomorrow"
+                : `${gamification.quest.progress}/${gamification.quest.target} · solve or retry mistakes`}
             </span>
-          </div>
+          </section>
+
+          <button
+            type="button"
+            className={`arcade-progress-toggle${showProgress ? " is-open" : ""}`}
+            aria-expanded={showProgress}
+            aria-controls="arcade-progress-panel"
+            onClick={() => setShowProgress((v) => !v)}
+          >
+            <span className="arcade-progress-toggle__k">Stats</span>
+            <span className="arcade-progress-toggle__v">{gamification.xp}</span>
+            <span className="arcade-progress-toggle__unit">XP</span>
+          </button>
+
+          {showProgress ? (
+            <section className="arcade-progress-panel" id="arcade-progress-panel">
+              <div className="arcade-stats">
+                <div className="arcade-stat">
+                  <span className="arcade-stat__k">Puzzles solved</span>
+                  <strong className="arcade-stat__v">{gamification.stats.puzzlesCorrect}</strong>
+                </div>
+                <div className="arcade-stat">
+                  <span className="arcade-stat__k">Mistakes fixed</span>
+                  <strong className="arcade-stat__v">{gamification.stats.mistakesFixed}</strong>
+                </div>
+                <div className="arcade-stat">
+                  <span className="arcade-stat__k">Games reviewed</span>
+                  <strong className="arcade-stat__v">{gamification.stats.gamesAnalyzed}</strong>
+                </div>
+                <div className="arcade-stat">
+                  <span className="arcade-stat__k">Arena battles</span>
+                  <strong className="arcade-stat__v">{gamification.stats.gamesCompleted}</strong>
+                </div>
+              </div>
+
+              <div className="arcade-guide">
+                <span className="arcade-guide__title">How to earn XP</span>
+                <ul className="arcade-guide__list">
+                  {XP_GUIDE.map((g) => (
+                    <li key={g.key}>
+                      <span>{g.label}</span>
+                      <strong>+{g.xp} XP</strong>
+                    </li>
+                  ))}
+                  <li>
+                    <span>Complete daily quest</span>
+                    <strong>+{gamification.quest.rewardXp} XP</strong>
+                  </li>
+                </ul>
+              </div>
+
+              <div className="arcade-ranks" aria-label="Rank ladder">
+                <span className="arcade-guide__title">Rank ladder</span>
+                <ol className="arcade-ranks__list">
+                  {RANKS.map((r) => (
+                    <li
+                      key={r.title}
+                      className={gamification.level >= r.level ? "is-reached" : ""}
+                      style={{ "--rank-tint": r.tint }}
+                    >
+                      <span aria-hidden="true">{r.icon}</span>
+                      <b>{r.title}</b>
+                      <em>LVL {r.level}</em>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            </section>
+          ) : null}
 
           {lastReward ? (
             <div className="arcade-toast" role="status">
