@@ -5,3 +5,6 @@ dist/
 .superpowers/
 .vite/
 coverage/
+.vercel
+
+.vercel
