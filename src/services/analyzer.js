@@ -409,7 +409,7 @@ function computeMoveVerdict({
     givesCheckmate,
     onlyGoodMove,
     tricky,
-    opponentPrevDrop: opponentPrevDrop && expectedLoss >= 10 && (pvGapWin ?? 0) >= 18,
+    opponentPrevDrop,
   });
 
   let classification = result.grade;
@@ -806,7 +806,8 @@ export async function analyzeGame(client, pgn, options = {}, onProgress) {
       rating,
     });
 
-    prevWasBigSwing = verdict.expectedLoss >= 15;
+    // Opponent "big swing" for next move: EP loss >=10 or win% drop >=15.
+    prevWasBigSwing = verdict.expectedLoss >= 10 || verdict.winRateLoss >= 15;
     prevExpectedLoss = verdict.expectedLoss;
     prevMove = move;
     onProgress?.({ stage: "scan", done: i + 1, total: moves.length });

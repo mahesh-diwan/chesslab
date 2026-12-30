@@ -42,6 +42,21 @@ describe("expectedPoints", () => {
     expect(expectedPoints(300)).toBeCloseTo(winPercent(300), 8);
   });
 
+  it("is mildly rating-aware (lower rating => flatter curve), default 1500 unchanged", () => {
+    // At equal cp, lower-rated player has expected points closer to 50 (flatter).
+    const cp = 200;
+    const ep1500 = expectedPoints(cp, 1500);
+    const ep1000 = expectedPoints(cp, 1000);
+    const ep2000 = expectedPoints(cp, 2000);
+    expect(ep1500).toBeCloseTo(winPercent(cp), 8);
+    expect(ep1000).toBeLessThan(ep1500);
+    expect(ep1000).toBeGreaterThan(50);
+    expect(ep2000).toBeGreaterThan(ep1500);
+    // Clamped scaling: extreme ratings do not explode.
+    expect(expectedPoints(cp, 100)).toBeCloseTo(expectedPoints(cp, 1500 * 0.75), 8);
+    expect(expectedPoints(cp, 4000)).toBeCloseTo(expectedPoints(cp, 1500 * 1.25), 8);
+  });
+
   it("defaults rating to 1500 when missing/invalid", () => {
     expect(expectedPoints(120)).toBeCloseTo(expectedPoints(120, 1500), 8);
     expect(expectedPoints(120, undefined)).toBeCloseTo(expectedPoints(120, 1500), 8);
@@ -257,6 +272,29 @@ describe("classifyMoveV2", () => {
     ).toBe("missed-opportunity");
   });
 
+  it("marks Miss when winning after opponent blunder but gave it back (win swing)", () => {
+    const r = classifyMoveV2({
+      opponentPrevDrop: true,
+      expectedLoss: 8, // below 10 EP but big win swing
+      winBefore: 75,
+      winAfter: 50,
+      playedBest: false,
+    });
+    expect(r.grade).toBe("Miss");
+    expect(r.reason).toBe("missed-opportunity");
+  });
+
+  it("does not mark Miss win-swing when not previously winning enough", () => {
+    const r = classifyMoveV2({
+      opponentPrevDrop: true,
+      expectedLoss: 8,
+      winBefore: 65,
+      winAfter: 50,
+      playedBest: false,
+    });
+    expect(r.grade).not.toBe("Miss");
+  });
+
   it("awards Brilliant only when verified sacrifice best and sound", () => {
     const base = {
       playedBest: true,
@@ -297,6 +335,35 @@ describe("classifyMoveV2", () => {
     });
     expect(r.grade).toBe("Great");
     expect(r.reason).toBe("great-punish");
+  });
+
+  it("awards Great for losing->equal and equal->winning swings (best move)", () => {
+    const losingToEqual = classifyMoveV2({
+      playedBest: true,
+      expectedLoss: 0,
+      winBefore: 30,
+      winAfter: 50,
+    });
+    expect(losingToEqual.grade).toBe("Great");
+    expect(losingToEqual.reason).toBe("great-swing");
+
+    const equalToWinning = classifyMoveV2({
+      playedBest: true,
+      expectedLoss: 0,
+      winBefore: 50,
+      winAfter: 75,
+    });
+    expect(equalToWinning.grade).toBe("Great");
+    expect(equalToWinning.reason).toBe("great-swing");
+  });
+
+  it("does not award Great swing when not best or not a qualifying transition", () => {
+    expect(
+      classifyMoveV2({ playedBest: false, expectedLoss: 0, winBefore: 30, winAfter: 50 }).grade,
+    ).not.toBe("Great");
+    expect(
+      classifyMoveV2({ playedBest: true, expectedLoss: 0, winBefore: 40, winAfter: 60 }).grade,
+    ).not.toBe("Great");
   });
 
   it("falls back to ordinary band when data insufficient", () => {

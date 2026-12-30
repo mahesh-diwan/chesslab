@@ -32,14 +32,24 @@ export function winPercent(cp) {
   return 50 + 50 * (2 / (1 + Math.exp(-K * norm.cp)) - 1);
 }
 
+function epK(rating) {
+  // Mild approximation: lower rated => flatter curve (bigger eval swing needed for same EP).
+  // Not Chess.com exact.
+  const r = normalizeRating(rating);
+  return K * clamp(r / 1500, 0.75, 1.25);
+}
+
 /*
- * White-perspective expected points (0..100), same curve as winPercent.
+ * White-perspective expected points (0..100).
  * (Caller converts to mover perspective: black = 100 - whiteEP.)
- * Rating kept for future calibration; v1 defaults/validates only.
+ * Rating-aware mild K scaling; default 1500 matches base curve.
  */
 export function expectedPoints(cp, rating = DEFAULT_RATING) {
-  normalizeRating(rating); // validate/default hook for future calibration
-  return winPercent(cp);
+  const norm = normalizeCpForEp(cp);
+  if (norm.mate === 1) return 100;
+  if (norm.mate === -1) return 0;
+  const k = epK(rating);
+  return 50 + 50 * (2 / (1 + Math.exp(-k * norm.cp)) - 1);
 }
 
 function moverExpectedPoints(cp, isWhite, rating) {
@@ -164,13 +174,14 @@ function lostForcedMateButStillWinning(input) {
 
 function isBrilliant(input, bestOrEquiv) {
   if (!bestOrEquiv) return false;
-  if (input.verified !== true) return false;
+  if (input.verified !== true) return false; // keep safe; no rating<1200 bypass
   if (input.sacrifice !== true) return false;
   const cpB = moverCpBefore(input);
   const notAlreadyWinning =
     (finite(input.winBefore) ? input.winBefore <= 90 : true) &&
     (finite(cpB) ? cpB < 700 : true);
   if (!notAlreadyWinning) return false;
+  // "Not completely winning even if hadn't found move" covered by winBefore guard above.
   const sound =
     (finite(input.winAfter) && input.winAfter >= 50) ||
     (finite(input.mateAfter) ? input.mateAfter >= 0 : input.mateAfter === 0);
@@ -193,6 +204,14 @@ function isGreat(input, bestOrEquiv) {
     (finite(input.winAfter) ? input.winAfter >= 75 : false)
   ) {
     return { great: true, reason: "great-punish" };
+  }
+  // Outcome-swing Great: losing->equal or equal->winning (played best/equivalent).
+  if (finite(input.winBefore) && finite(input.winAfter)) {
+    const losingToEqual = input.winBefore <= 35 && input.winAfter >= 45 && input.winAfter < 70;
+    const equalToWinning = input.winBefore >= 45 && input.winBefore <= 55 && input.winAfter >= 70;
+    if (losingToEqual || equalToWinning) {
+      return { great: true, reason: "great-swing" };
+    }
   }
   if (
     input.onlyGoodMove === true &&
@@ -255,6 +274,16 @@ export function classifyMoveV2(input = {}) {
     return out("Miss", "missed-tactic");
   }
   if (input.opponentPrevDrop === true && expectedLoss >= 10) {
+    return out("Miss", "missed-opportunity");
+  }
+  // Gave back winning position after opponent blunder.
+  if (
+    input.opponentPrevDrop === true &&
+    finite(input.winBefore) &&
+    finite(input.winAfter) &&
+    input.winBefore >= 70 &&
+    input.winAfter <= 55
+  ) {
     return out("Miss", "missed-opportunity");
   }
 

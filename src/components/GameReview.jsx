@@ -727,6 +727,7 @@ export default function GameReview({
     setModeId(recordMode);
     setCurrentPly(0);
     setFlipped(Boolean(settingsRef.current.flipDefault));
+    scrollToBoard();
   }
 
   function handleDrillFirstMiss(gameId, plyIndex) {
@@ -785,12 +786,19 @@ export default function GameReview({
     }
   }
 
+  function scrollToBoard() {
+    requestAnimationFrame(() => {
+      boardRef.current?.scrollIntoView?.({ behavior: "smooth", block: "start" });
+    });
+  }
+
   async function handleAnalyze(gamePgn, game = null, metaOverride = null) {
     if (!gamePgn) return;
     if (!engine) {
       setError("Engine is still starting. Try again in a moment.");
       return;
     }
+    scrollToBoard();
     abortRef.current?.abort();
     const controller = new AbortController();
     abortRef.current = controller;
@@ -1328,7 +1336,7 @@ export default function GameReview({
         </aside>
 
         {/* Middle: board */}
-        <div className="work-col">
+        <div className="work-col" ref={boardRef}>
           <div className="board-meta">
             <span className="micro">Review board</span>
             <span
