@@ -846,21 +846,21 @@
 
 .board-stage {
   display: grid;
-  grid-template-columns: 14px minmax(0, 1fr);
+  grid-template-columns: 16px minmax(0, 1fr);
   align-items: stretch;
   gap: 10px;
 }
 
 .eval-bar-wrap {
   position: relative;
-  width: 14px;
-  min-width: 14px;
+  width: 16px;
+  min-width: 16px;
 }
 
 .eval-bar {
   position: absolute;
   inset: 0;
-  width: 14px;
+  width: 16px;
   overflow: hidden;
   background: color-mix(in srgb, var(--jasper) 42%, #0a0a0a);
   border: 1px solid color-mix(in srgb, var(--accent, var(--ink)) 32%, var(--vein));
@@ -898,10 +898,10 @@
   border-bottom: 1px solid var(--vein-soft);
   color: var(--ink);
   font-family: var(--f-mono);
-  font-size: 6px;
+  font-size: 7px;
   font-weight: 700;
   line-height: 1;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.03em;
   text-align: center;
   white-space: nowrap;
   pointer-events: none;
