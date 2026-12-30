@@ -623,7 +623,6 @@ function SpotBlunder({ engine, onGoReview }) {
   const [punishFen, setPunishFen] = useState(null);
   const [punishSolved, setPunishSolved] = useState(false);
   const [punishAttempt, setPunishAttempt] = useState(null); // { from, to }
-  const [sessionCorrect, setSessionCorrect] = useState(0);
 
   useEffect(() => {
     let alive = true;
@@ -677,11 +676,10 @@ function SpotBlunder({ engine, onGoReview }) {
     setAnswer(choice);
     setResult(evalResult);
     if (evalResult.correct) {
-      setSessionCorrect((n) => n + 1);
       playUiSound("success");
     } else {
       playUiSound("error");
-      }
+    }
     if (!recorded) {
       setRecorded(true);
       try {

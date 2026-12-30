@@ -419,6 +419,7 @@ export default function GameReview({
   const activeCellRef = useRef(null);
   const boardRef = useRef(null);
   const fileRef = useRef(null);
+  const drawerRef = useRef(null);
 
   const abortRef = useRef(null);
   const settingsRef = useRef(settings);
@@ -464,6 +465,65 @@ export default function GameReview({
       abortRef.current?.abort();
     };
   }, []);
+
+  useEffect(() => {
+    if (!showLoad) return;
+    const panel = drawerRef.current;
+    if (!panel) return;
+    const previous =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const prevHtmlOverflow = document.documentElement.style.overflow;
+    const prevBodyOverflow = document.body.style.overflow;
+    document.documentElement.style.overflow = "hidden";
+    document.body.style.overflow = "hidden";
+
+    const focusables = () =>
+      Array.from(
+        panel.querySelectorAll(
+          'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])'
+        )
+      ).filter(
+        (el) =>
+          !el.classList.contains("sr-only") &&
+          !el.closest("[hidden]") &&
+          el.getClientRects().length > 0
+      );
+
+    panel.focus({ preventScroll: true });
+
+    const onKeyDown = (event) => {
+      if (event.key !== "Tab") return;
+      const items = focusables();
+      if (items.length === 0) {
+        event.preventDefault();
+        panel.focus({ preventScroll: true });
+        return;
+      }
+      const first = items[0];
+      const last = items[items.length - 1];
+      const active = document.activeElement;
+      const inside = items.includes(active);
+      if (event.shiftKey) {
+        if (!inside || active === first) {
+          event.preventDefault();
+          last.focus();
+        }
+      } else if (!inside || active === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+
+    panel.addEventListener("keydown", onKeyDown);
+    return () => {
+      panel.removeEventListener("keydown", onKeyDown);
+      document.documentElement.style.overflow = prevHtmlOverflow;
+      document.body.style.overflow = prevBodyOverflow;
+      if (previous && document.contains(previous)) {
+        previous.focus({ preventScroll: true });
+      }
+    };
+  }, [showLoad]);
 
   const hasAnalysis = Array.isArray(analysis) && analysis.length > 0;
   const total = hasAnalysis ? analysis.length : 0;
@@ -550,14 +610,6 @@ export default function GameReview({
   useEffect(() => {
     const onKey = (event) => {
       const tag = event.target?.tagName;
-      if (
-        tag === "INPUT" ||
-        tag === "SELECT" ||
-        tag === "TEXTAREA" ||
-        event.target?.isContentEditable
-      ) {
-        return;
-      }
       if (event.key === "Escape") {
         if (showLoad) {
           event.preventDefault();
@@ -577,7 +629,16 @@ export default function GameReview({
         }
         return;
       }
+      if (
+        tag === "INPUT" ||
+        tag === "SELECT" ||
+        tag === "TEXTAREA" ||
+        event.target?.isContentEditable
+      ) {
+        return;
+      }
       if (!hasAnalysis) return;
+      if (showLoad || showProgress || showSettings) return;
       if (event.key === "?") {
         event.preventDefault();
         setShowShortcuts((open) => !open);
@@ -1762,7 +1823,7 @@ export default function GameReview({
       {showLoad && (
         <div className="rv-drawer" role="dialog" aria-modal="true" aria-label="Load game">
           <div className="rv-drawer__scrim" onClick={() => setShowLoad(false)} />
-          <aside className="rv-drawer__panel">
+          <aside className="rv-drawer__panel" ref={drawerRef} tabIndex={-1}>
             <div className="rv-drawer__head">
               <div>
                 <span className="rv-eyebrow">Load game</span>
