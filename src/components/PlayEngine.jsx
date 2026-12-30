@@ -130,7 +130,7 @@ function pgnDate() {
   return `${now.getFullYear()}.${String(now.getMonth() + 1).padStart(2, "0")}.${String(now.getDate()).padStart(2, "0")}`;
 }
 
-export default function PlayEngine({ engine, onGameEnd, onGameEvent, gamification = null }) {
+export default function PlayEngine({ engine, onGameEnd }) {
   const gameRef = useRef(null);
   if (!gameRef.current) gameRef.current = new Chess();
 
@@ -621,7 +621,6 @@ export default function PlayEngine({ engine, onGameEnd, onGameEvent, gamificatio
                 <p className="pl-result__msg">{statusText}</p>
                 <div className="pl-result__pills">
                   <span className="pl-pill">{gameOver.meta.result}</span>
-                  <span className="pl-pill pl-pill--xp">+10 XP</span>
                   <span className="pl-pill">{playerSide}</span>
                 </div>
               </div>
@@ -709,7 +708,7 @@ export default function PlayEngine({ engine, onGameEnd, onGameEvent, gamificatio
             <div className="pl-boss__head">
               <span className="pl-boss__glyph" aria-hidden="true">♞</span>
               <div className="pl-boss__id">
-                <span className="pl-card__k">Arena Boss</span>
+                <span className="pl-card__k">Opponent</span>
                 <h2 className="pl-boss__name">Stockfish 19</h2>
               </div>
               <span className="pl-pill pl-pill--pink">{activeLevel.label}</span>
@@ -723,20 +722,16 @@ export default function PlayEngine({ engine, onGameEnd, onGameEvent, gamificatio
                 <span className="pl-stat__k">Search</span>
                 <span className="pl-stat__v">Depth 10</span>
               </div>
-              <div className="pl-stat pl-stat--xp">
-                <span className="pl-stat__k">Reward</span>
-                <span className="pl-stat__v">+10 XP</span>
-              </div>
             </div>
             <p className="pl-boss__note">
               {gameOver
-                ? "Battle complete. Reward secured."
-                : "Finish the game to claim +10 XP."}
+                ? "Game complete. Send the game to review or play again."
+                : "Finish the game, then review it with Stockfish."}
             </p>
           </section>
 
           <section className="pl-card pl-setup">
-            <span className="pl-card__k">Battle Setup</span>
+            <span className="pl-card__k">Setup</span>
             <div className="pl-field">
               <span className="pl-field__label">Play as</span>
               <div className="pl-side" role="group" aria-label="Play as">

@@ -100,17 +100,6 @@ function sameId(a, b) {
   return a != null && b != null && String(a) === String(b);
 }
 
-function QuestPips({ progress = 0, target = 3 }) {
-  const total = Math.max(1, Number(target) || 3);
-  const done = Math.max(0, Math.min(total, Number(progress) || 0));
-  return (
-    <span className="pz-pips" aria-hidden="true">
-      {Array.from({ length: total }, (_, i) => (
-        <span key={i} className={i < done ? "is-on" : ""} />
-      ))}
-    </span>
-  );
-}
 
 export default function Puzzles({
   engine,
@@ -118,8 +107,6 @@ export default function Puzzles({
   onGoReview,
   mode: modeProp,
   onModeChange,
-  onGameEvent,
-  gamification = null,
 }) {
   const [modeLocal, setModeLocal] = useState("mistakes");
   const mode = modeProp ?? modeLocal;
@@ -152,7 +139,7 @@ export default function Puzzles({
             <span className="pz-mode-tab__glyph" aria-hidden="true">⚔️</span>
             <span className="pz-mode-tab__text">
               <span className="pz-mode-tab__name">Mistake deck</span>
-              <span className="pz-mode-tab__sub">Refight your old bosses</span>
+              <span className="pz-mode-tab__sub">Refight your old mistakes</span>
             </span>
           </button>
           <button
@@ -172,25 +159,15 @@ export default function Puzzles({
       </div>
 
       {mode === "mistakes" ? (
-        <MistakeDeck
-          engine={engine}
-          onGoReview={onGoReview}
-          onGameEvent={onGameEvent}
-          gamification={gamification}
-        />
+        <MistakeDeck engine={engine} onGoReview={onGoReview} />
       ) : (
-        <SpotBlunder
-          engine={engine}
-          onGoReview={onGoReview}
-          onGameEvent={onGameEvent}
-          gamification={gamification}
-        />
+        <SpotBlunder engine={engine} onGoReview={onGoReview} />
       )}
     </>
   );
 }
 
-function MistakeDeck({ onGoReview, onGameEvent, gamification = null }) {
+function MistakeDeck({ onGoReview }) {
   const [allCards, setAllCards] = useState([]);
   const [dayStat, setDayStat] = useState({ count: 0, ids: [] });
   const [dayKey, setDayKey] = useState(() => localDayKey());
@@ -204,7 +181,6 @@ function MistakeDeck({ onGoReview, onGameEvent, gamification = null }) {
   const [answered, setAnswered] = useState(false);
   const [attemptSquare, setAttemptSquare] = useState(null); // { from, to }
   const [solutionSquare, setSolutionSquare] = useState(null); // { from, to }
-  const [sessionStreak, setSessionStreak] = useState(0);
   const seenPersistedRef = useRef(new Set());
 
   async function refresh(loadDay = true) {
@@ -354,16 +330,13 @@ function MistakeDeck({ onGoReview, onGameEvent, gamification = null }) {
       const bestTo = hasBest ? String(card.bestMove).slice(2, 4) : targetSquare;
       setSolutionSquare({ from: bestFrom, to: bestTo });
       const result = hadWrong ? "missed" : "solved";
-      setSessionStreak((s) => (hadWrong ? 0 : s + 1));
       playMoveSound(move, { check: chess.inCheck(), mate: chess.isCheckmate() });
       playUiSound("success");
-      if (!hadWrong) onGameEvent?.("puzzle_correct");
-      else onGameEvent?.("mistake_retry_correct");
       setFeedback({
         kind: hadWrong ? "near" : "good",
         text: hadWrong
-          ? `Correct, after a miss. ${bestSan ?? move.san} was the move. +20 XP`
-          : `Solved. ${bestSan ?? move.san} was the move. +10 XP`,
+          ? `Correct, after a miss. ${bestSan ?? move.san} was the move.`
+          : `Solved. ${bestSan ?? move.san} was the move.`,
       });
       void commitReview(result);
       return true;
@@ -371,7 +344,6 @@ function MistakeDeck({ onGoReview, onGameEvent, gamification = null }) {
 
     setHadWrong(true);
     playUiSound("error");
-    onGameEvent?.("puzzle_wrong");
     setFeedback({ kind: "near", text: "Legal, but not the best. Look again." });
     return false;
   }
@@ -386,7 +358,6 @@ function MistakeDeck({ onGoReview, onGameEvent, gamification = null }) {
         to: String(card.bestMove).slice(2, 4),
       });
     }
-    setSessionStreak(0);
     setFeedback({
       kind: "bad",
       text: bestSan ? `Answer: ${bestSan}. Marked for review.` : "Answer unavailable. Marked for review.",
@@ -445,8 +416,6 @@ function MistakeDeck({ onGoReview, onGameEvent, gamification = null }) {
         : "Wrong"
       : "Solving";
   const newTodayCount = Math.min(dayStat.ids?.length ?? 0, NEW_CARDS_PER_DAY);
-  const questProgress = gamification?.quest?.progress ?? 0;
-  const questTarget = gamification?.quest?.target ?? 3;
   const boardState = solvedFen
     ? "good"
     : feedback?.kind === "bad" || answered
@@ -454,7 +423,6 @@ function MistakeDeck({ onGoReview, onGameEvent, gamification = null }) {
       : feedback?.kind === "near"
         ? "near"
         : "";
-  const earnedXp = solvedFen ? (hadWrong ? 20 : 10) : 0;
   if (loading) {
     return (
       <div className="pz-loading" role="status">
@@ -485,7 +453,7 @@ function MistakeDeck({ onGoReview, onGameEvent, gamification = null }) {
     return (
       <div className="empty-state pz-empty pz-empty--clear">
         <span className="pz-empty__glyph" aria-hidden="true">🌙</span>
-        <span className="pz-empty__kicker">QUEST CLEARED</span>
+        <span className="pz-empty__kicker">ALL CAUGHT UP</span>
         <h2 className="empty-state__title">Today is clear.</h2>
         <p className="empty-state__text">
           No cards due now. Next due: {localDayLabel(nextDueAt)}.
@@ -529,36 +497,6 @@ function MistakeDeck({ onGoReview, onGameEvent, gamification = null }) {
           <div className="board-wrap pz-board-wrap">
             {boardOptions ? <Chessboard options={boardOptions} /> : null}
           </div>
-          {solvedFen ? (
-            <div className="pz-reward-pop" aria-hidden="true">
-              <span className="pz-reward-pop__xp">+{earnedXp} XP</span>
-              {sessionStreak > 1 ? <span className="pz-reward-pop__combo">COMBO ×{sessionStreak}</span> : null}
-            </div>
-          ) : null}
-        </div>
-
-        <div className="puzzle-key-stats pz-stats" aria-label="Puzzle stats">
-          <div className="puzzle-key-stat pz-stat pz-stat--due">
-            <span className="pz-stat__icon" aria-hidden="true">📋</span>
-            <span className="pz-stat__body">
-              <span className="puzzle-key-stat__k pz-stat__k">Due</span>
-              <span className="puzzle-key-stat__v pz-stat__v">{dueCount}</span>
-            </span>
-          </div>
-          <div className="puzzle-key-stat pz-stat pz-stat--new">
-            <span className="pz-stat__icon" aria-hidden="true">✨</span>
-            <span className="pz-stat__body">
-              <span className="puzzle-key-stat__k pz-stat__k">New today</span>
-              <span className="puzzle-key-stat__v pz-stat__v">{newTodayCount}/{NEW_CARDS_PER_DAY}</span>
-            </span>
-          </div>
-          <div className="puzzle-key-stat pz-stat pz-stat--streak">
-            <span className="pz-stat__icon" aria-hidden="true">🔥</span>
-            <span className="pz-stat__body">
-              <span className="puzzle-key-stat__k pz-stat__k">Combo</span>
-              <span className="puzzle-key-stat__v pz-stat__v">×{sessionStreak}</span>
-            </span>
-          </div>
         </div>
       </div>
 
@@ -568,35 +506,6 @@ function MistakeDeck({ onGoReview, onGameEvent, gamification = null }) {
           <p className="rail-prompt puzzle-rail__prompt pz-prompt__text">
             Find the best move for {side === "w" ? "White" : "Black"}.
           </p>
-        </div>
-
-        <div className="arcade-mission arcade-mission--boss pz-boss">
-          <div className="arcade-mission__head pz-boss__head">
-            <span className="arcade-mission__glyph pz-boss__glyph" aria-hidden="true">👾</span>
-            <div className="pz-boss__titles">
-              <span className="arcade-mission__k pz-boss__k">MISTAKE CARD</span>
-              <p className="arcade-mission__title pz-boss__title">
-                {card ? `Fix ${card.playedSan || "this move"}` : "No card loaded"}
-              </p>
-            </div>
-            <span className="pz-reward-chip arcade-reward">+10 XP</span>
-          </div>
-          <div className="pz-boss__meta">
-            <div className="pz-quest">
-              <span className="pz-quest__label">
-                Daily quest
-                <QuestPips progress={questProgress} target={questTarget} />
-              </span>
-              <span className="pz-quest__value">
-                {questProgress}/{questTarget} fixed
-              </span>
-            </div>
-            {sessionStreak > 1 ? (
-              <span className="pz-combo arcade-combo">🔥 COMBO ×{sessionStreak}</span>
-            ) : (
-              <span className="pz-combo pz-combo--idle">Combo ready</span>
-            )}
-          </div>
         </div>
 
         <div className={`puzzle-action-card pz-action-card ${feedback ? `is-${feedback.kind}` : ""}`}>
@@ -699,7 +608,7 @@ function MistakeDeck({ onGoReview, onGameEvent, gamification = null }) {
   );
 }
 
-function SpotBlunder({ engine, onGoReview, onGameEvent, gamification = null }) {
+function SpotBlunder({ engine, onGoReview }) {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [notice, setNotice] = useState("");
@@ -714,7 +623,6 @@ function SpotBlunder({ engine, onGoReview, onGameEvent, gamification = null }) {
   const [punishFen, setPunishFen] = useState(null);
   const [punishSolved, setPunishSolved] = useState(false);
   const [punishAttempt, setPunishAttempt] = useState(null); // { from, to }
-  const [sessionStreak, setSessionStreak] = useState(0);
   const [sessionCorrect, setSessionCorrect] = useState(0);
 
   useEffect(() => {
@@ -768,15 +676,12 @@ function SpotBlunder({ engine, onGoReview, onGameEvent, gamification = null }) {
     const evalResult = evaluateBlunderAnswer(item, choice);
     setAnswer(choice);
     setResult(evalResult);
-    setSessionStreak((s) => (evalResult.correct ? s + 1 : 0));
     if (evalResult.correct) {
       setSessionCorrect((n) => n + 1);
       playUiSound("success");
-      onGameEvent?.("puzzle_correct");
     } else {
       playUiSound("error");
-      onGameEvent?.("puzzle_wrong");
-    }
+      }
     if (!recorded) {
       setRecorded(true);
       try {
@@ -919,8 +824,6 @@ function SpotBlunder({ engine, onGoReview, onGameEvent, gamification = null }) {
   const verdictColor = item ? CLASS_COLORS[item.classification] ?? "var(--ink-muted)" : "var(--ink-muted)";
   const status = !answer ? "Solving" : result?.correct ? "Correct" : "Wrong";
   const showNext = answer && (!punishStage || punishSolved || (punishStage && !punishTarget && !punishLoading));
-  const questProgress = gamification?.quest?.progress ?? 0;
-  const questTarget = gamification?.quest?.target ?? 3;
   const boardState = punishSolved || punishFeedback?.kind === "good"
     ? "good"
     : punishStage
@@ -928,7 +831,6 @@ function SpotBlunder({ engine, onGoReview, onGameEvent, gamification = null }) {
       : result
         ? (result.correct ? "good" : "bad")
         : "";
-  const rewardPop = punishSolved ? "PUNISH!" : result?.correct ? "+10 XP" : null;
   if (loading) {
     return (
       <div className="pz-loading" role="status">
@@ -976,36 +878,6 @@ function SpotBlunder({ engine, onGoReview, onGameEvent, gamification = null }) {
           <div className="board-wrap pz-board-wrap">
             {boardOptions ? <Chessboard options={boardOptions} /> : null}
           </div>
-          {rewardPop ? (
-            <div className="pz-reward-pop" aria-hidden="true">
-              <span className="pz-reward-pop__xp">{rewardPop}</span>
-              {sessionStreak > 1 ? <span className="pz-reward-pop__combo">COMBO ×{sessionStreak}</span> : null}
-            </div>
-          ) : null}
-        </div>
-
-        <div className="puzzle-key-stats pz-stats" aria-label="Drill stats">
-          <div className="puzzle-key-stat pz-stat pz-stat--due">
-            <span className="pz-stat__icon" aria-hidden="true"></span>
-            <span className="pz-stat__body">
-              <span className="puzzle-key-stat__k pz-stat__k">Drill</span>
-              <span className="puzzle-key-stat__v pz-stat__v">{safeIndex + 1}/{items.length}</span>
-            </span>
-          </div>
-          <div className="puzzle-key-stat pz-stat pz-stat--new">
-            <span className="pz-stat__icon" aria-hidden="true">✅</span>
-            <span className="pz-stat__body">
-              <span className="puzzle-key-stat__k pz-stat__k">Correct</span>
-              <span className="puzzle-key-stat__v pz-stat__v">{sessionCorrect}</span>
-            </span>
-          </div>
-          <div className="puzzle-key-stat pz-stat pz-stat--streak">
-            <span className="pz-stat__icon" aria-hidden="true">🔥</span>
-            <span className="pz-stat__body">
-              <span className="puzzle-key-stat__k pz-stat__k">Combo</span>
-              <span className="puzzle-key-stat__v pz-stat__v">×{sessionStreak}</span>
-            </span>
-          </div>
         </div>
       </div>
 
@@ -1017,35 +889,6 @@ function SpotBlunder({ engine, onGoReview, onGameEvent, gamification = null }) {
               ? "Find the punish. Drag the move that makes the blunder hurt."
               : "Was this move safe?"}
           </p>
-        </div>
-
-        <div className="arcade-mission arcade-mission--boss pz-boss">
-          <div className="arcade-mission__head pz-boss__head">
-            <span className="arcade-mission__glyph pz-boss__glyph" aria-hidden="true"></span>
-            <div className="pz-boss__titles">
-              <span className="arcade-mission__k pz-boss__k">BOSS CHECK</span>
-              <p className="arcade-mission__title pz-boss__title">
-                {item?.kind === "blunder" ? "Punish the blunder" : "Spot the trap"}
-              </p>
-            </div>
-            <span className="pz-reward-chip arcade-reward">+10 XP</span>
-          </div>
-          <div className="pz-boss__meta">
-            <div className="pz-quest">
-              <span className="pz-quest__label">
-                Daily quest
-                <QuestPips progress={questProgress} target={questTarget} />
-              </span>
-              <span className="pz-quest__value">
-                {questProgress}/{questTarget} fixed
-              </span>
-            </div>
-            {sessionStreak > 1 ? (
-              <span className="pz-combo arcade-combo">🔥 COMBO ×{sessionStreak}</span>
-            ) : (
-              <span className="pz-combo pz-combo--idle">Combo ready</span>
-            )}
-          </div>
         </div>
 
         <div className={`puzzle-action-card pz-action-card ${boardState ? `is-${boardState}` : ""}`}>

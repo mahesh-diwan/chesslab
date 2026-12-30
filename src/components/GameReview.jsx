@@ -282,19 +282,28 @@ function EvalGraph({ points, total, ply, onJump }) {
 
 function MoveCell({ move, isActive, onSelect, cellRef }) {
   if (!move) {
-    return <span className="move-cell move-cell--empty" aria-hidden="true" />;
+    return <span className="rv-mv rv-mv--empty" aria-hidden="true" />;
   }
+  const meta = CLASS_META[move.classification];
+  const color = CLASS_COLORS[move.classification] ?? "var(--muted)";
   return (
     <button
       type="button"
       ref={cellRef}
-      className={`move-cell${isActive ? " is-active" : ""}`}
+      className={`rv-mv${isActive ? " is-active" : ""}`}
+      style={{ "--mv-color": color }}
       onClick={onSelect}
       aria-current={isActive ? "true" : undefined}
-      aria-label={`${move.san}, ${move.classification}`}
+      aria-label={`${move.san}, ${meta?.label ?? move.classification}, ${formatEval(move.evalAfter)}`}
     >
-      <span className="move-cell__san">{move.san}</span>
-      <MoveBadge classification={move.classification} size="sm" />
+      <span className="rv-mv__top">
+        <span className="rv-mv__san">{move.san}</span>
+        <span className="rv-mv__eval">{formatEval(move.evalAfter)}</span>
+      </span>
+      <span className="rv-mv__verdict">
+        <span aria-hidden="true">{meta?.glyph ?? "·"}</span>
+        {meta?.label ?? move.classification}
+      </span>
     </button>
   );
 }
@@ -372,8 +381,6 @@ export default function GameReview({
   autoReview,
   onAutoReviewHandled,
   onTrainMistakes,
-  onGameEvent,
-  gamification = null,
 }) {
   const [username, setUsername] = useState("");
   const [currentPly, setCurrentPly] = useState(0);
@@ -405,6 +412,7 @@ export default function GameReview({
   const [storageNotice, setStorageNotice] = useState("");
   const [showSettings, setShowSettings] = useState(false);
   const [showProgress, setShowProgress] = useState(false);
+  const [showLoad, setShowLoad] = useState(false);
   const [lastArchiveId, setLastArchiveId] = useState(null);
   const [currentOpening, setCurrentOpening] = useState("");
   const listRef = useRef(null);
@@ -540,7 +548,6 @@ export default function GameReview({
   }
 
   useEffect(() => {
-    if (!hasAnalysis) return;
     const onKey = (event) => {
       const tag = event.target?.tagName;
       if (
@@ -552,18 +559,25 @@ export default function GameReview({
         return;
       }
       if (event.key === "Escape") {
-        if (showShortcuts) {
+        if (showLoad) {
+          event.preventDefault();
+          setShowLoad(false);
+        } else if (showShortcuts) {
           event.preventDefault();
           setShowShortcuts(false);
         } else if (showProgress) {
           event.preventDefault();
           setShowProgress(false);
+        } else if (showSettings) {
+          event.preventDefault();
+          setShowSettings(false);
         } else if (retry) {
           event.preventDefault();
           setRetry(null);
         }
         return;
       }
+      if (!hasAnalysis) return;
       if (event.key === "?") {
         event.preventDefault();
         setShowShortcuts((open) => !open);
@@ -596,7 +610,7 @@ export default function GameReview({
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hasAnalysis, total, playing, safePly, showShortcuts, retry, mistakePlies, showProgress]);
+  }, [hasAnalysis, total, playing, safePly, showShortcuts, retry, mistakePlies, showProgress, showLoad, showSettings]);
 
   /* ---- autoplay ---- */
   useEffect(() => {
@@ -710,6 +724,7 @@ export default function GameReview({
 
   function openArchiveRecord(record) {
     if (!record) return;
+    setShowLoad(false);
     abortRef.current?.abort();
     setError("");
     setPlaying(false);
@@ -799,8 +814,10 @@ export default function GameReview({
     if (!gamePgn) return;
     if (!engine) {
       setError("Engine is still starting. Try again in a moment.");
+      setShowLoad(true);
       return;
     }
+    setShowLoad(false);
     scrollToBoard();
     abortRef.current?.abort();
     const controller = new AbortController();
@@ -892,7 +909,6 @@ export default function GameReview({
       setFlipped(Boolean(settingsRef.current.flipDefault));
       setRetry(null);
       setPlaying(false);
-      onGameEvent?.("game_analyzed");
     } catch (e) {
       if (e?.name === "AbortError" || controller.signal.aborted) return;
       setError(
@@ -976,7 +992,6 @@ export default function GameReview({
     const bestFrom = best?.slice(0, 2);
     const bestTo = best?.slice(2, 4);
     if (sourceSquare === bestFrom && targetSquare === bestTo) {
-      onGameEvent?.("mistake_retry_correct");
       playMoveSound(move, { check: chess.inCheck(), mate: chess.isCheckmate() });
       playUiSound("success");
       setRetry({
@@ -984,7 +999,7 @@ export default function GameReview({
         solved: true,
         feedback: {
           kind: "good",
-          text: `Found it. ${bestSan ?? activeMove.bestMove} was the move. +20 XP`,
+          text: `Found it. ${bestSan ?? activeMove.bestMove} was the move.`,
         },
       });
       return true;
@@ -1086,9 +1101,6 @@ export default function GameReview({
     progress && progress.total > 0
       ? Math.round((progress.done / progress.total) * 100)
       : 0;
-  const questProgress = Math.max(0, Number(gamification?.quest?.progress) || 0);
-  const questTarget = Math.max(1, Number(gamification?.quest?.target) || 3);
-  const questRewardXp = gamification?.quest?.rewardXp ?? 50;
 
   let readout = "Awaiting game";
   if (analyzing) {
@@ -1112,7 +1124,7 @@ export default function GameReview({
     : "var(--ink-faint)";
   const runDepth = lastRun?.depth ?? depth;
   const primaryAction = canRetry
-    ? { key: "retry", label: "Retry (+20 XP)", onClick: startRetry, disabled: false }
+    ? { key: "retry", label: "Retry move", onClick: startRetry, disabled: false }
     : mistakePlies.length > 0
       ? { key: "next-mistake", label: `Next mistake${mistakePlies.length ? ` (${mistakePlies.length})` : ""}`, onClick: () => jumpMistake(1), disabled: false }
       : analysedPgn
@@ -1121,303 +1133,139 @@ export default function GameReview({
 
   return (
     <>
-      <div className="section-head rv-head">
-        <span className="section-head__dot" aria-hidden="true" />
-        <span className="section-head__name">Game Review</span>
-        <span className="section-head__lead" aria-hidden="true" />
-        <span className="section-head__meta">
-          Stockfish 19 · {modeLabel(lastRun?.mode ?? mode)}
-          {lastRun ? ` · ${(lastRun.ms / 1000).toFixed(1)}s` : ""}
-          {lastRun?.plies ? ` · ${lastRun.plies} plies` : ""}
-          {" · "}
-          {engine ? "ready" : "starting"}
-        </span>
+      <div className="rv-toolbar">
+        <div className="rv-toolbar__info">
+          <span className="rv-toolbar__title">Game review</span>
+          <span className="rv-toolbar__meta">
+            Stockfish 19 · {modeLabel(lastRun?.mode ?? mode)}
+            {lastRun ? ` · ${(lastRun.ms / 1000).toFixed(1)}s` : ""}
+            {lastRun?.plies ? ` · ${lastRun.plies} plies` : ""}
+            {" · "}
+            {engine ? "ready" : "starting"}
+          </span>
+        </div>
+        <div className="rv-toolbar__actions">
+          <button
+            type="button"
+            className="rv-btn rv-btn--load"
+            onClick={() => setShowLoad(true)}
+            aria-haspopup="dialog"
+          >
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M12 3v12m0 0l-4-4m4 4l4-4M4 21h16" />
+            </svg>
+            Load game
+          </button>
+          <button type="button" className="rv-btn" onClick={() => setShowProgress(true)}>
+            Progress
+          </button>
+          <button type="button" className="rv-btn" onClick={() => setShowSettings(true)}>
+            Settings
+          </button>
+        </div>
       </div>
 
-      <div className={`review-grid${hasAnalysis ? " has-analysis" : ""}`}>
-        {/* Left: load games */}
-        <aside className="load-panel rv-panel rv-load">
-          <div className="panel-head">
-            <span className="micro">Load game</span>
-            <span className="panel-head__meta">Step 1 · chess.com</span>
-          </div>
-
-          <ol className="rv-steps" aria-label="How it works">
-            <li className="is-on">
-              <b>1</b>
-              <span>Pick a game</span>
-            </li>
-            <li className={hasAnalysis || analyzing ? "is-on" : ""}>
-              <b>2</b>
-              <span>Analyse</span>
-            </li>
-          </ol>
-
-          <form className="load-form" onSubmit={handleFetch}>
-            <input
-              className="field"
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              placeholder="Chess.com username"
-              aria-label="Chess.com username"
-              autoComplete="off"
-              spellCheck="false"
-            />
-            <button
-              type="submit"
-              className="plaque plaque--sun plaque--wide rv-cta"
-              disabled={busy}
-            >
-              {fetching ? "Fetching…" : "Fetch games"}
-            </button>
-          </form>
-
-          <div className="load-actions rv-load-actions">
-            <button
-              type="button"
-              className="plaque plaque--line plaque--sm"
-              onClick={() => handleAnalyze(SAMPLE_PGN)}
-              disabled={busy || !engine}
-            >
-              Sample game
-            </button>
-            <button
-              type="button"
-              className="plaque plaque--line plaque--sm"
-              onClick={() => fileRef.current?.click()}
-              disabled={busy}
-            >
-              Upload PGN
-            </button>
-            <input
-              ref={fileRef}
-              type="file"
-              accept=".pgn,text/plain"
-              className="sr-only"
-              onChange={handleFileChange}
-              aria-label="Upload PGN file"
-            />
-          </div>
-
-          <details className="load-pgn load-secondary rv-pgn-details">
-            <summary className="micro">Paste PGN / options</summary>
-            <label className="load-pgn load-pgn--rating load-secondary__field">
-              <span className="micro">Your rating (optional, anchors estimate)</span>
-              <input
-                className="field field--rating"
-                type="number"
-                min="100"
-                max="3500"
-                inputMode="numeric"
-                value={playerRating}
-                onChange={(e) => setPlayerRating(e.target.value)}
-                placeholder="e.g. 1200"
-                aria-label="Player rating"
-              />
-            </label>
-            <textarea
-              className="field field--area"
-              rows={3}
-              value={pgnInput}
-              onChange={(e) => setPgnInput(e.target.value)}
-              placeholder="1. e4 e5 2. Nf3 …"
-              aria-label="Paste PGN"
-              spellCheck="false"
-            />
-            <button
-              type="button"
-              className="plaque plaque--line plaque--sm plaque--wide"
-              onClick={handlePasteAnalyse}
-              disabled={busy || !engine || !pgnInput.trim()}
-            >
-              Analyse PGN
-            </button>
-          </details>
-
-          {error && (
-            <p className="notice notice--error load-notice" role="alert">
-              {error}
+      {!hasAnalysis && !analyzing && (
+        <section className="rv-welcome">
+          <div className="rv-welcome__card">
+            <span className="rv-welcome__glyph" aria-hidden="true">♞</span>
+            <h2 className="rv-welcome__title">
+              {pgn ? "Your last game is ready" : "Load a game to review"}
+            </h2>
+            <p className="rv-welcome__text">
+              {pgn
+                ? "A finished game from Play is waiting. Analyse it to grade every move and find what to fix."
+                : "Fetch from Chess.com, upload a PGN, or try the sample. Stockfish grades every move and shows the ones to fix."}
             </p>
-          )}
-
-          {pgn && (
-            <>
-              <div className="load-sub">
-                <span className="micro">From Play Engine</span>
-                <span className="panel-head__meta">1 game</span>
-              </div>
-              <button
-                type="button"
-                className="plaque plaque--line plaque--sm plaque--wide"
-                onClick={() => handleAnalyze(pgn)}
-                disabled={busy || !engine}
-              >
-                {analyzing ? "Analysing…" : "Analyse last game"}
-              </button>
-            </>
-          )}
-
-          {games.length > 0 && (
-            <>
-              <div className="load-sub">
-                <span className="micro">Latest games</span>
-                <span className="panel-head__meta">{games.length}</span>
-              </div>
-              <ul className="game-list">
-                {games.map((g, i) => (
-                  <li key={g.url ?? i}>
-                    <button
-                      type="button"
-                      className="game-row"
-                      onClick={() => handleAnalyze(g.pgn, g)}
-                      disabled={busy || !engine}
-                    >
-                      <span className="game-row__players">
-                        <b>{g.white?.username ?? "White"}</b>
-                        <i>vs</i>
-                        <b>{g.black?.username ?? "Black"}</b>
-                      </span>
-                      <span className="game-row__meta">
-                        {gameResult(g)} · {g.time_class ?? "chess"} ·{" "}
-                        {gameDate(g)}
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-              <p className="load-hint">Pick a game to analyse every move.</p>
-            </>
-          )}
-
-          {games.length === 0 && !pgn && (
-            <p className="load-hint">
-              Pull the most recent public games from a Chess.com account.
-            </p>
-          )}
-
-          <div className="rv-mode">
-            <div className="load-sub">
-              <span className="micro">Mode</span>
-              <span className="panel-head__meta">Stockfish 19</span>
+            <div className="rv-welcome__actions">
+              {pgn ? (
+                <>
+                  <button
+                    type="button"
+                    className="rv-btn rv-btn--primary"
+                    onClick={() => handleAnalyze(pgn)}
+                    disabled={busy || !engine}
+                  >
+                    Analyse last game
+                  </button>
+                  <button type="button" className="rv-btn" onClick={() => setShowLoad(true)}>
+                    Load another game
+                  </button>
+                </>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    className="rv-btn rv-btn--primary"
+                    onClick={() => setShowLoad(true)}
+                  >
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M12 3v12m0 0l-4-4m4 4l4-4M4 21h16" />
+                    </svg>
+                    Load game
+                  </button>
+                  <button
+                    type="button"
+                    className="rv-btn"
+                    onClick={() => handleAnalyze(SAMPLE_PGN)}
+                    disabled={busy || !engine}
+                  >
+                    Try a sample game
+                  </button>
+                </>
+              )}
             </div>
-            <div className="segmented segmented--sm rv-mode__control" role="group" aria-label="Analysis mode">
-              {ANALYSIS_MODES.map((m) => (
-                <button
-                  key={m.id}
-                  type="button"
-                  className={modeId === m.id ? "is-active" : ""}
-                  aria-pressed={modeId === m.id}
-                  onClick={() => setModeId(m.id)}
-                  disabled={analyzing}
-                >
-                  {m.label}
-                </button>
-              ))}
-            </div>
-          </div>
-          {hasAnalysis && analysedPgn && !sameMode(mode, lastRun?.mode ?? (lastRun?.depth ? { kind: lastRun.depth === 16 ? "deep" : "quick", depth: lastRun.depth } : null)) && (
-            <button
-              type="button"
-              className="plaque plaque--line plaque--sm plaque--wide load-rerun"
-              onClick={() => handleAnalyze(analysedPgn)}
-              disabled={busy || !engine}
-            >
-              Re-analyse · {modeLabel(mode)}
-            </button>
-          )}
-
-          <details className="load-secondary load-secondary--archive rv-archive">
-            <summary className="micro">Saved games <span className="panel-head__meta">{archive.length}</span></summary>
-            {storageNotice && <p className="note" role="status">{storageNotice}</p>}
-            {archive.length === 0 ? (
-              <p className="load-hint">Analysed games appear here.</p>
-            ) : (
-              <ul className="game-list" aria-label="Saved games">
-                {archive.slice(0, 8).map((g) => (
-                  <li key={g.id} className="archive-row">
-                    <button
-                      type="button"
-                      className={`game-row${lastArchiveId === g.id ? " is-active" : ""}`}
-                      onClick={() => openArchiveRecord(g)}
-                      disabled={analyzing}
-                    >
-                      <span className="game-row__players">
-                        {g.meta?.white ?? "White"} vs {g.meta?.black ?? "Black"}
-                      </span>
-                      <span className="game-row__meta">
-                        {g.meta?.result ?? "*"} · {g.opening || "Opening"} · {modeLabel(g.mode)} · {formatDate(g.playedAt ?? g.createdAt)}
-                      </span>
-                    </button>
-                    <button
-                      type="button"
-                      className="plaque plaque--line plaque--sm"
-                      aria-label={`Delete ${g.meta?.white ?? "White"} vs ${g.meta?.black ?? "Black"}`}
-                      onClick={(e) => { e.stopPropagation(); handleDeleteArchive(g.id); }}
-                      disabled={analyzing}
-                    >
-                      Delete
-                    </button>
-                  </li>
-                ))}
-              </ul>
+            {error && (
+              <p className="notice notice--error rv-welcome__error" role="alert">
+                {error}
+              </p>
             )}
-          </details>
-        </aside>
+            <p className="rv-welcome__hint">Chess.com · PGN upload · saved games</p>
+          </div>
+        </section>
+      )}
 
-        {/* Middle: board */}
-        <div className="work-col rv-board-col" ref={boardRef}>
-          <div className="board-meta rv-boardmeta">
-            <span className="micro rv-boardmeta__k">Review board</span>
-            <span
-              className={`board-meta__readout rv-readout${analyzing ? " is-live" : ""}`}
-            >
-              {explore.on ? `Explore: ${(explore.sans || []).join(" ") || "make a move"}` : readout}
+      {analyzing && (
+        <section className="rv-scanning">
+          <div className="board-empty board-empty--scanning rv-scan rv-scanning__card">
+            <span className="board-empty__glyph rv-scan__glyph" aria-hidden="true">
+              ♞
             </span>
-            <div className="board-meta__actions">
-              <button type="button" className="plaque plaque--line plaque--sm" onClick={() => setShowProgress((v) => !v)} aria-expanded={showProgress} aria-label="Open progress">
-                Progress
-              </button>
-              <button type="button" className="plaque plaque--line plaque--sm" onClick={() => setShowSettings(true)} aria-label="Open review settings">
-                Settings
-              </button>
+            <p className="rv-scan__title">Analysing your game…</p>
+            <p className="board-empty__text">
+              Stockfish is reading every move. Verdicts land when the scan ends.
+            </p>
+            <div className="rv-scan__bar">
+              <div className="progress" aria-hidden="true">
+                <span className="progress__fill" style={{ width: `${progressPct}%` }} />
+              </div>
+              <span className="rv-scan__pct">{progressPct}%</span>
+            </div>
+            <div className="rv-scan__meta">
+              <span>{progress?.stage === "verify" ? "Verifying" : "Analysing"}</span>
+              <span>{elapsed.toFixed(1)}s</span>
             </div>
           </div>
+        </section>
+      )}
 
-          {hasAnalysis && (
+      {hasAnalysis && (
+        <div className="rv-workspace">
+          <div className="work-col rv-stage" ref={boardRef}>
+            <div className="rv-stage__meta">
+              <span className="rv-stage__label">Review board</span>
+              <span className={`rv-stage__readout${analyzing ? " is-live" : ""}`}>
+                {explore.on ? `Explore: ${(explore.sans || []).join(" ") || "make a move"}` : readout}
+              </span>
+            </div>
+
             <PlayerStrip {...metaFor(topSide)} position="top" result={gameMeta?.result} />
-          )}
 
-          <div className="board-plate rv-boardplate">
-            <span className="tick tick--tl" aria-hidden="true" />
-            <span className="tick tick--tr" aria-hidden="true" />
-            <span className="tick tick--bl" aria-hidden="true" />
-            <span className="tick tick--br" aria-hidden="true" />
-
-            {analyzing ? (
-              <div className="board-empty board-empty--scanning rv-scan">
-                <span className="board-empty__glyph rv-scan__glyph" aria-hidden="true">
-                  ♞
-                </span>
-                <p className="rv-scan__title">Analysing your game…</p>
-                <p className="board-empty__text">
-                  Stockfish is reading every move. Verdicts land when the scan
-                  ends.
-                </p>
-                <div className="rv-scan__bar">
-                  <div className="progress" aria-hidden="true">
-                    <span
-                      className="progress__fill"
-                      style={{ width: `${progressPct}%` }}
-                    />
-                  </div>
-                  <span className="rv-scan__pct">{progressPct}%</span>
-                </div>
-                <div className="rv-scan__meta">
-                  <span>{progress?.stage === "verify" ? "Verifying" : "Analysing"}</span>
-                  <span>{elapsed.toFixed(1)}s</span>
-                </div>
-              </div>
-            ) : hasAnalysis ? (
+            <div className="board-plate rv-boardplate">
+              <span className="tick tick--tl" aria-hidden="true" />
+              <span className="tick tick--tr" aria-hidden="true" />
+              <span className="tick tick--bl" aria-hidden="true" />
+              <span className="tick tick--br" aria-hidden="true" />
               <div className="board-stage">
                 <div className="eval-bar-wrap">
                   <div
@@ -1425,10 +1273,7 @@ export default function GameReview({
                     role="img"
                     aria-label={`Evaluation ${formatEval(evalCp)}`}
                   >
-                    <span
-                      className="eval-bar__fill"
-                      style={{ height: `${whiteWin}%` }}
-                    />
+                    <span className="eval-bar__fill" style={{ height: `${whiteWin}%` }} />
                     <span className="eval-bar__mid" aria-hidden="true" />
                     <span className="eval-bar__score" aria-hidden="true">{formatEval(evalCp)}</span>
                   </div>
@@ -1459,518 +1304,177 @@ export default function GameReview({
                   })()}
                 </div>
               </div>
-            ) : (
-              <div className="board-empty board-empty--idle rv-empty">
-                <span className="board-empty__glyph rv-empty__glyph" aria-hidden="true">
-                  ♞
-                </span>
-                <p className="rv-empty__title">Your game report starts here</p>
-                {pgn ? (
-                  <>
-                    <p className="board-empty__text">
-                      A finished game from the Play Engine is waiting.
-                    </p>
-                    <button
-                      type="button"
-                      className="plaque plaque--sun plaque--sm rv-cta"
-                      onClick={() => handleAnalyze(pgn)}
-                      disabled={busy || !engine}
-                    >
-                      Analyse last game
-                    </button>
-                  </>
-                ) : (
-                  <>
-                    <p className="board-empty__text">
-                      Pick a game on the left, or load the sample. Stockfish will
-                      walk every move and stamp a verdict on each one.
-                    </p>
-                    <ol className="rv-empty__steps">
-                      <li>
-                        <b>1</b>
-                        <span>Pick a game or paste a PGN</span>
-                      </li>
-                      <li>
-                        <b>2</b>
-                        <span>Get a full quest debrief</span>
-                      </li>
-                    </ol>
-                    <button
-                      type="button"
-                      className="plaque plaque--sun plaque--sm rv-cta"
-                      onClick={() => handleAnalyze(SAMPLE_PGN)}
-                      disabled={busy || !engine}
-                    >
-                      Analyse sample game
-                    </button>
-                  </>
-                )}
-              </div>
-            )}
-          </div>
+            </div>
 
-          {hasAnalysis && (
-            <>
-              <PlayerStrip {...metaFor(bottomSide)} position="bottom" />
+            <PlayerStrip {...metaFor(bottomSide)} position="bottom" />
 
-              <div className="transport rv-transport" role="group" aria-label="Move navigation">
-                <div className="transport__group">
-                  <button
-                    type="button"
-                    className="transport__btn"
-                    onClick={() => goTo(0)}
-                    disabled={safePly <= 0}
-                    aria-label="Starting position"
-                    title="Starting position (Home)"
-                  >
-                    <Icon>
-                      <path d="M4 5h2v10H4zM16 5v10L8 10z" />
-                    </Icon>
-                  </button>
-                  <button
-                    type="button"
-                    className="transport__btn"
-                    onClick={() => goTo(safePly - 1)}
-                    disabled={safePly <= 0}
-                    aria-label="Previous move"
-                    title="Previous move (←)"
-                  >
-                    <Icon>
-                      <path d="M15 5v10L6 10z" />
-                    </Icon>
-                  </button>
-                  <button
-                    type="button"
-                    className="transport__btn is-main"
-                    onClick={togglePlay}
-                    aria-label={playing ? "Pause review" : "Play review"}
-                    title={playing ? "Pause" : "Play through game"}
-                  >
-                    <Icon>
-                      {playing ? (
-                        <path d="M6 4h3v12H6zM13 4h3v12h-3z" />
-                      ) : (
-                        <path d="M6 4v12l10-6z" />
-                      )}
-                    </Icon>
-                  </button>
-                  <button
-                    type="button"
-                    className="transport__btn"
-                    onClick={() => goTo(safePly + 1)}
-                    disabled={safePly >= total}
-                    aria-label="Next move"
-                    title="Next move (→)"
-                  >
-                    <Icon>
-                      <path d="M5 5v10l9-5z" />
-                    </Icon>
-                  </button>
-                  <button
-                    type="button"
-                    className="transport__btn"
-                    onClick={() => goTo(total)}
-                    disabled={safePly >= total}
-                    aria-label="Final position"
-                    title="Final position (End)"
-                  >
-                    <Icon>
-                      <path d="M15 5h2v10h-2zM4 5v10l8-5z" />
-                    </Icon>
-                  </button>
-                </div>
-
-                <span className="transport__pos">
-                  PLY {pad(safePly)} / {pad(total)}
-                </span>
-
+            <div className="transport rv-transport" role="group" aria-label="Move navigation">
+              <div className="transport__group">
                 <button
                   type="button"
                   className="transport__btn"
-                  onClick={() => setFlipped((f) => !f)}
-                  aria-label="Flip board"
-                  aria-pressed={flipped}
-                  title="Flip board (F)"
+                  onClick={() => goTo(0)}
+                  disabled={safePly <= 0}
+                  aria-label="Starting position"
+                  title="Starting position (Home)"
                 >
                   <Icon>
-                    <path d="M6 3l4 4H2zM14 17l-4-4h8z" />
+                    <path d="M4 5h2v10H4zM16 5v10L8 10z" />
                   </Icon>
                 </button>
                 <button
                   type="button"
-                  className={`transport__btn${explore.on ? " is-active" : ""}`}
-                  onClick={() => setExplore((e) => ({ on: !e.on, fen: null, sans: [] }))}
-                  aria-label="Explore moves"
-                  title="Explore moves from this position"
-                  aria-pressed={explore.on}
+                  className="transport__btn"
+                  onClick={() => goTo(safePly - 1)}
+                  disabled={safePly <= 0}
+                  aria-label="Previous move"
+                  title="Previous move (←)"
                 >
-                  <span className="transport__glyph transport__glyph--label" aria-hidden="true">EXP</span>
+                  <Icon>
+                    <path d="M15 5v10L6 10z" />
+                  </Icon>
+                </button>
+                <button
+                  type="button"
+                  className="transport__btn is-main"
+                  onClick={togglePlay}
+                  aria-label={playing ? "Pause review" : "Play review"}
+                  title={playing ? "Pause" : "Play through game"}
+                >
+                  <Icon>
+                    {playing ? (
+                      <path d="M6 4h3v12H6zM13 4h3v12h-3z" />
+                    ) : (
+                      <path d="M6 4v12l10-6z" />
+                    )}
+                  </Icon>
                 </button>
                 <button
                   type="button"
                   className="transport__btn"
-                  onClick={() => setShowShortcuts(true)}
-                  aria-label="Keyboard shortcuts"
-                  title="Keyboard shortcuts (?)"
+                  onClick={() => goTo(safePly + 1)}
+                  disabled={safePly >= total}
+                  aria-label="Next move"
+                  title="Next move (→)"
                 >
-                  <span className="transport__glyph" aria-hidden="true">
-                    ?
-                  </span>
+                  <Icon>
+                    <path d="M5 5v10l9-5z" />
+                  </Icon>
+                </button>
+                <button
+                  type="button"
+                  className="transport__btn"
+                  onClick={() => goTo(total)}
+                  disabled={safePly >= total}
+                  aria-label="Final position"
+                  title="Final position (End)"
+                >
+                  <Icon>
+                    <path d="M15 5h2v10h-2zM4 5v10l8-5z" />
+                  </Icon>
                 </button>
               </div>
-            </>
-          )}
-        </div>
 
-        {/* Right: chess.com-style review sidebar */}
-        {hasAnalysis && (
-          <aside className="moves-panel rv-rail">
-            <div className="panel-head rv-rail__head">
-              <span className="micro">Game review</span>
-              <span className="panel-head__meta">
-                Stockfish 19 · {modeLabel(lastRun?.mode ?? mode)}
-                {lastRun?.ms ? ` · ${(lastRun.ms / 1000).toFixed(1)}s` : ""}
-                {` · ${total} plies`}
+              <span className="transport__pos">
+                PLY {pad(safePly)} / {pad(total)}
               </span>
-            </div>
-            {openingName && (
-              <p className="note note--flush rv-opening">
-                Opening: <strong>{openingName}</strong>
-              </p>
-            )}
 
-            <div className="rv-card rv-graph-card">
-              <div className="rv-card__head">
-                <span className="rv-eyebrow">Eval trail</span>
-                <span className="rv-card__hint">Tap graph to jump</span>
-              </div>
-              <EvalGraph
-                points={graphPoints}
-                total={total}
-                ply={safePly}
-                onJump={goTo}
-              />
-            </div>
-
-            <div className="review-summary rv-report">
-              <div className="rv-report__head">
-                <div>
-                  <span className="rv-eyebrow">Accuracy</span>
-                  <h3 className="rv-report__title">Game report</h3>
-                </div>
-                {gameMeta?.result && (
-                  <span className="rv-chip rv-chip--gold">{gameMeta.result}</span>
-                )}
-              </div>
-              <div className="rv-report__grid">
-                {["w", "b"].map((side) => {
-                  const m = metrics?.bySide?.[side];
-                  const phases = m?.phases ?? {};
-                  const pr = Number(playerRating);
-                  const anchored =
-                    Number.isFinite(pr) &&
-                    pr > 0 &&
-                    m?.accuracy != null &&
-                    m?.acpl != null;
-                  const estVal = anchored
-                    ? estimateRating(m.accuracy, m.acpl, pr)
-                    : m?.estRating;
-                  const sideName = side === "w" ? whiteName : blackName;
-                  return (
-                    <article
-                      className={`summary-row rv-acc-card rv-acc-card--${side}`}
-                      key={side}
-                    >
-                      <div className="rv-acc-card__top">
-                        <span
-                          className={`player-chip player-chip--${side}`}
-                          aria-hidden="true"
-                        >
-                          {sideName.trim()[0]?.toUpperCase() ?? side.toUpperCase()}
-                        </span>
-                        <span className="summary-row__name">{sideName}</span>
-                        <span className="rv-acc-card__side">
-                          {side === "w" ? "White" : "Black"}
-                        </span>
-                      </div>
-                      <div className="rv-acc-card__score">
-                        <span
-                          className="summary-row__acc"
-                          style={{ color: accuracyColor(accuracy?.[side]) }}
-                        >
-                          {accuracy?.[side] != null
-                            ? accuracy[side].toFixed(1)
-                            : "—"}
-                          <small>%</small>
-                        </span>
-                        <span className="rv-acc-card__caption">Accuracy</span>
-                      </div>
-                      <dl className="rv-acc-card__meta">
-                        <div>
-                          <dt>ACPL</dt>
-                          <dd>
-                            {typeof m?.acpl === "number"
-                              ? m.acpl.toFixed(1)
-                              : "—"}
-                          </dd>
-                        </div>
-                        <div>
-                          <dt>{anchored ? "Anchored est." : "Est. rating"}</dt>
-                          <dd>{estVal ?? "—"}</dd>
-                        </div>
-                      </dl>
-                      <div
-                        className="rv-phases"
-                        title="Opening / Middlegame / Endgame accuracy"
-                      >
-                        {[
-                          ["opening", "Opening"],
-                          ["middlegame", "Middlegame"],
-                          ["endgame", "Endgame"],
-                        ].map(([key, label]) => {
-                          const raw = phases?.[key]?.accuracy;
-                          const num = typeof raw === "number" ? Math.round(raw) : null;
-                          return (
-                            <div className="rv-phase" key={key}>
-                              <span className="rv-phase__k">{label}</span>
-                              <span className="rv-phase__v">
-                                {num ?? "—"}
-                              </span>
-                              <span className="rv-phase__bar" aria-hidden="true">
-                                <i
-                                  style={{
-                                    width: `${Math.min(100, Math.max(0, num ?? 0))}%`,
-                                  }}
-                                />
-                              </span>
-                            </div>
-                          );
-                        })}
-                      </div>
-                      <div className="summary-row__tally rv-tally">
-                        {tallies?.[side]?.length ? (
-                          tallies[side].map(({ cls, count }) => (
-                            <span
-                              className="tally rv-tally__chip"
-                              key={cls}
-                              title={`${cls}: ${count}`}
-                            >
-                              <MoveBadge classification={cls} size="sm" />
-                              <span className="tally__count">{count}</span>
-                            </span>
-                          ))
-                        ) : (
-                          <span className="summary-row__none">No moves</span>
-                        )}
-                      </div>
-                    </article>
-                  );
-                })}
-              </div>
-
-              <div className="rv-next-mission">
-                <div className="rv-next-mission__copy">
-                  <span className="rv-eyebrow">Next mission</span>
-                  <p className="rv-next-mission__title">
-                    {mistakePlies.length > 0
-                      ? `${mistakePlies.length} mistake${mistakePlies.length === 1 ? "" : "s"} to conquer`
-                      : "Clean sheet — replay the highlights"}
-                  </p>
-                </div>
-                <div className="rv-next-mission__actions">
-                  {mistakePlies.length > 0 ? (
-                    <button
-                      type="button"
-                      className="plaque plaque--sun plaque--sm rv-cta"
-                      onClick={() => goTo(mistakePlies[0])}
-                    >
-                      Jump to first mistake
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      className="plaque plaque--sun plaque--sm rv-cta"
-                      onClick={() => goTo(1)}
-                      disabled={total === 0}
-                    >
-                      Replay from move 1
-                    </button>
-                  )}
-                  {onTrainMistakes && (
-                    <button
-                      type="button"
-                      className="plaque plaque--line plaque--sm"
-                      onClick={onTrainMistakes}
-                    >
-                      Train mistakes
-                    </button>
-                  )}
-                </div>
-              </div>
-            </div>
-
-            <div className="jump-row rv-jump">
               <button
                 type="button"
-                className="plaque plaque--line plaque--sm"
-                onClick={() => jumpMistake(-1)}
-                disabled={mistakePlies.length === 0}
-                title="Previous mistake (Shift + M)"
+                className="transport__btn"
+                onClick={() => setFlipped((f) => !f)}
+                aria-label="Flip board"
+                aria-pressed={flipped}
+                title="Flip board (F)"
               >
-                Prev mistake
+                <Icon>
+                  <path d="M6 3l4 4H2zM14 17l-4-4h8z" />
+                </Icon>
               </button>
               <button
                 type="button"
-                className="plaque plaque--line plaque--sm"
-                onClick={() => jumpMistake(1)}
-                disabled={mistakePlies.length === 0}
-                title="Next mistake (M)"
+                className={`transport__btn${explore.on ? " is-active" : ""}`}
+                onClick={() => setExplore((e) => ({ on: !e.on, fen: null, sans: [] }))}
+                aria-label="Explore moves"
+                title="Explore moves from this position"
+                aria-pressed={explore.on}
               >
-                Next mistake
-                {mistakePlies.length > 0 ? ` · ${mistakePlies.length}` : ""}
+                <span className="transport__glyph transport__glyph--label" aria-hidden="true">EXP</span>
               </button>
-            </div>
-
-            <div className="arcade-mission arcade-mission--boss rv-mission">
-              <div className="arcade-mission__head">
-                <span className="arcade-mission__glyph" aria-hidden="true">⚔️</span>
-                <div className="rv-mission__titles">
-                  <span className="arcade-mission__k">MISSION</span>
-                  <p className="arcade-mission__title">{mistakePlies.length > 0 ? `Defeat ${mistakePlies.length} mistake${mistakePlies.length === 1 ? "" : "s"}` : "Clean game"}</p>
-                </div>
-                <span className="rv-chip rv-chip--cyan rv-mission__reward">
-                  +{questRewardXp} XP quest
+              <button
+                type="button"
+                className="transport__btn"
+                onClick={() => setShowShortcuts(true)}
+                aria-label="Keyboard shortcuts"
+                title="Keyboard shortcuts (?)"
+              >
+                <span className="transport__glyph" aria-hidden="true">
+                  ?
                 </span>
-              </div>
-              <div className="rv-mission__pips" aria-hidden="true">
-                {Array.from({ length: questTarget }).map((_, i) => (
-                  <span key={i} className={i < questProgress ? "is-on" : ""} />
-                ))}
-              </div>
-              <p className="arcade-mission__sub">
-                Quest: {gamification?.quest?.progress ?? 0}/{gamification?.quest?.target ?? 3} fixed
-                <span className="arcade-reward rv-mission__inline">+15 XP review</span>
-              </p>
+              </button>
             </div>
+          </div>
 
+          <aside className="rv-sidepanel">
             <div
-              className={`move-card rv-card rv-move-card${activeMove ? "" : " is-start"}`}
+              className={`rv-current${activeMove ? "" : " is-start"}`}
               style={{ "--card-accent": cardColor }}
             >
               {activeMove ? (
                 <>
-                  <div className="rv-move-card__eyebrow">
-                    <span className="rv-eyebrow">
-                      {retry ? "Retry challenge" : "Move verdict"}
-                    </span>
-                    <span className="rv-move-card__ply">PLY {pad(safePly)}</span>
+                  <div className="rv-current__head">
+                    <span className="rv-eyebrow">{retry ? "Retry challenge" : "Current move"}</span>
+                    <span className="rv-current__ply">PLY {pad(safePly)}</span>
                   </div>
-                  <div className="move-card__head">
+                  <div className="rv-current__main">
                     <MoveBadge classification={activeMove.classification} size="lg" />
-                    <div>
-                      <p className="move-card__title">
-                        {CLASS_META[activeMove.classification]?.label ??
-                          activeMove.classification}
-                      </p>
-                      <p className="move-card__sub">
-                        Move {pad(activeMove.moveNumber)} ·{" "}
-                        {activeMove.color === "w" ? "White" : "Black"} ·{" "}
-                        {activeMove.san}
-                      </p>
+                    <div className="rv-current__ident">
+                      <span className="rv-current__label" style={{ color: cardColor }}>
+                        {CLASS_META[activeMove.classification]?.label ?? activeMove.classification}
+                      </span>
+                      <span className="rv-current__sub">
+                        {activeMove.san} · Move {pad(activeMove.moveNumber)} · {activeMove.color === "w" ? "White" : "Black"}
+                      </span>
                     </div>
+                    <span className="rv-current__eval">{formatEval(activeMove.evalAfter)}</span>
                   </div>
 
-                  <p className="move-card__note move-card__why">{reasonText}</p>
+                  <p className="rv-current__note">{reasonText}</p>
 
-                  <div className="move-compare" aria-label="Played versus best move">
-                    <div className="move-compare__row">
-                      <span className="move-compare__k">Played</span>
-                      <span className="move-compare__v">{activeMove.san}</span>
-                      {playedIsBest && <span className="move-compare__tag is-good">best</span>}
+                  <div className="rv-compare">
+                    <div className="rv-compare__row">
+                      <span className="rv-compare__k">Played</span>
+                      <span className="rv-compare__v">{activeMove.san}</span>
+                      {playedIsBest && <span className="rv-compare__best">best</span>}
                     </div>
-                    <div className="move-compare__row">
-                      <span className="move-compare__k">Best</span>
-                      <span className="move-compare__v">
+                    <div className="rv-compare__row">
+                      <span className="rv-compare__k">Best</span>
+                      <span className="rv-compare__v">
                         {retry && !retry.solved ? "find it" : (bestSan ?? activeMove.bestMove ?? "—")}
                       </span>
                     </div>
                     {!playedIsBest && activeMove.secondMove && activeMove.secondMove !== activeMove.bestMove && (
-                      <div className="move-compare__row move-compare__row--muted">
-                        <span className="move-compare__k">Alt</span>
-                        <span className="move-compare__v">{bestMoveSan(activeMove.fenBefore, activeMove.secondMove) ?? activeMove.secondMove}</span>
+                      <div className="rv-compare__row rv-compare__row--muted">
+                        <span className="rv-compare__k">Alt</span>
+                        <span className="rv-compare__v">
+                          {bestMoveSan(activeMove.fenBefore, activeMove.secondMove) ?? activeMove.secondMove}
+                        </span>
                       </div>
                     )}
                   </div>
 
                   {settings.showMotifNotes && activeMotifs?.chips?.length > 0 && (
-                    <div className="move-card__motifs">
+                    <div className="rv-motifs">
                       {activeMotifs.chips.map((chip) => (
-                        <span key={chip} className="motif-chip">{chip}</span>
+                        <span key={chip} className="rv-motif">{chip}</span>
                       ))}
                     </div>
                   )}
-                  {settings.showMotifNotes && activeMotifs?.sentence && activeMotifs.sentence !== "Quiet improvement." && (
-                    <p className="move-card__note">{activeMotifs.sentence}</p>
-                  )}
-
-                  <div className="move-card__kpis" aria-label="Move KPIs">
-                    <div className="specs move-card__specs move-card__specs--primary">
-                      <div className="spec">
-                        <span className="spec__k">Eval after</span>
-                        <span className="spec__lead" aria-hidden="true" />
-                        <span className="spec__v">{formatEval(activeMove.evalAfter)}</span>
-                      </div>
-                      {typeof (activeMove.expectedLoss ?? activeMove.classificationLoss) === "number" && (
-                        <div className="spec">
-                          <span className="spec__k">EP loss</span>
-                          <span className="spec__lead" aria-hidden="true" />
-                          <span className="spec__v">{Number(activeMove.expectedLoss ?? activeMove.classificationLoss).toFixed(1)}</span>
-                        </div>
-                      )}
-                      {typeof activeMove.accuracy === "number" && (
-                        <div className="spec">
-                          <span className="spec__k">Accuracy</span>
-                          <span className="spec__lead" aria-hidden="true" />
-                          <span className="spec__v">{activeMove.accuracy.toFixed(1)}%</span>
-                        </div>
-                      )}
-                    </div>
-                    <details className="move-card__kpis-more">
-                      <summary className="micro move-card__kpis-toggle">More details</summary>
-                      <div className="specs move-card__specs move-card__specs--secondary">
-                        <div className="spec">
-                          <span className="spec__k">Played</span>
-                          <span className="spec__lead" aria-hidden="true" />
-                          <span className="spec__v">{activeMove.san}</span>
-                        </div>
-                        <div className="spec">
-                          <span className="spec__k">Best</span>
-                          <span className="spec__lead" aria-hidden="true" />
-                          <span className="spec__v">{bestSan ?? activeMove.bestMove ?? "—"}</span>
-                        </div>
-                        {(activeMove.reason || activeMove.classification) && (
-                          <div className="spec">
-                            <span className="spec__k">Reason</span>
-                            <span className="spec__lead" aria-hidden="true" />
-                            <span className="spec__v">{activeMove.reason || activeMove.classification}</span>
-                          </div>
-                        )}
-                      </div>
-                    </details>
-                  </div>
 
                   {retry ? (
-                    <div className={`retry-box rv-retry-box${retry.solved ? " is-solved" : ""}`}>
-                      <div className="rv-retry-box__head">
-                        <span className="rv-retry-box__icon" aria-hidden="true">
-                          {retry.solved ? "🏆" : "🎯"}
-                        </span>
-                        <span className="rv-eyebrow">
-                          {retry.solved ? "Victory! +20 XP" : "Boss move · find the best continuation"}
-                        </span>
-                      </div>
+                    <div className={`rv-retry${retry.solved ? " is-solved" : ""}`}>
                       <p
-                        className={`feedback retry-box__feedback is-${retry.feedback?.kind ?? "near"}`}
+                        className={`feedback rv-retry__msg is-${retry.feedback?.kind ?? "near"}`}
                         role="status"
                       >
                         {retry.feedback
@@ -1979,59 +1483,48 @@ export default function GameReview({
                       </p>
                       <button
                         type="button"
-                        className="plaque plaque--sun plaque--sm move-card__primary"
+                        className="rv-btn rv-btn--primary rv-current__btn"
                         onClick={() => setRetry(null)}
                       >
                         {retry.solved ? "Back to review" : "Cancel retry"}
                       </button>
                     </div>
                   ) : (
-                    <div className="move-card__actions">
+                    <div className="rv-current__actions">
                       <button
                         type="button"
-                        className="plaque plaque--sun plaque--sm move-card__primary"
+                        className="rv-btn rv-btn--primary rv-current__btn"
                         onClick={primaryAction.onClick}
                         disabled={primaryAction.disabled}
                       >
                         {primaryAction.label}
                       </button>
-                      {primaryAction.key !== "next-mistake" && mistakePlies.length > 0 && (
+                      {onTrainMistakes && mistakePlies.length > 0 && (
                         <button
                           type="button"
-                          className="plaque plaque--line plaque--sm move-card__secondary"
-                          onClick={() => jumpMistake(1)}
+                          className="rv-btn rv-current__btn"
+                          onClick={onTrainMistakes}
                         >
-                          Next mistake
+                          Train mistakes
                         </button>
                       )}
-                      {primaryAction.key === "retry" && null}
                     </div>
-                  )}
-
-                  {activeMove && !retry && !playedIsBest && bestSan && (
-                    <p className="move-card__hint">
-                      Arrow shows the engine pick: {bestSan}
-                    </p>
                   )}
                 </>
               ) : (
                 <>
-                  <div className="rv-move-card__eyebrow">
+                  <div className="rv-current__head">
                     <span className="rv-eyebrow">Current move</span>
-                    <span className="rv-move-card__ply">PLY 00</span>
+                    <span className="rv-current__ply">PLY 00</span>
                   </div>
-                  <p className="move-card__title">Starting position</p>
-                  <p className="move-card__sub">
-                    Opening: <strong>{openingName || "Uncommon Opening"}</strong>
+                  <p className="rv-current__start">Starting position</p>
+                  <p className="rv-current__note">
+                    Opening: <strong>{openingName || "Uncommon Opening"}</strong>. Tap any move in the list or use the arrow keys.
                   </p>
-                  <p className="move-card__note">
-                    Step through the game from the first move. Click any move on
-                    the list or use the arrow keys. Press ? for shortcuts.
-                  </p>
-                  <div className="move-card__actions">
+                  <div className="rv-current__actions">
                     <button
                       type="button"
-                      className="plaque plaque--sun plaque--sm move-card__primary"
+                      className="rv-btn rv-btn--primary rv-current__btn"
                       onClick={primaryAction.onClick}
                       disabled={primaryAction.disabled}
                     >
@@ -2042,51 +1535,36 @@ export default function GameReview({
               )}
             </div>
 
-            {moments.length > 0 && (
-              <div className="key-moments rv-keymoments">
-                <div className="panel-head key-moments__head">
-                  <span className="micro">Key moments</span>
-                  <span className="panel-head__meta">{moments.length}</span>
-                </div>
-                <div className="key-moments__list">
-                  {moments.map((m) => {
-                    const dotColor =
-                      m.kind === "brilliant" ? CLASS_COLORS.Brilliant :
-                      m.kind === "great" ? CLASS_COLORS.Great :
-                      m.kind === "tricky" ? CLASS_COLORS.Tricky :
-                      m.kind === "blunder" ? CLASS_COLORS.Blunder :
-                      m.kind === "mistake" ? CLASS_COLORS.Mistake :
-                      m.kind === "missed-opportunity" ? CLASS_COLORS.Miss :
-                      m.kind === "missed-mate" ? CLASS_COLORS.Blunder :
-                      "var(--ink-muted)";
-                    return (
-                      <button
-                        key={`${m.index}-${m.kind}`}
-                        type="button"
-                        className="key-moment-chip"
-                        style={{ "--moment-color": dotColor }}
-                        onClick={() => goTo(m.index + 1)}
-                        title={`Jump to ply ${m.index + 1}`}
-                      >
-                        <span className="key-moment-chip__dot" aria-hidden="true" />
-                        <span className="key-moment-chip__label">{m.label}</span>
-                      </button>
-                    );
-                  })}
+            {mistakePlies.length > 0 && !retry && (
+              <div className="rv-mistake-bar">
+                <span className="rv-mistake-bar__label">
+                  {mistakePlies.length} mistake{mistakePlies.length === 1 ? "" : "s"}
+                </span>
+                <div className="rv-mistake-bar__actions">
+                  <button type="button" className="rv-btn rv-btn--tiny" onClick={() => jumpMistake(-1)} title="Previous mistake (Shift + M)">
+                    Prev
+                  </button>
+                  <button type="button" className="rv-btn rv-btn--tiny" onClick={() => jumpMistake(1)} title="Next mistake (M)">
+                    Next
+                  </button>
+                  {mistakePlies.length > 0 && (
+                    <button type="button" className="rv-btn rv-btn--tiny" onClick={() => goTo(mistakePlies[0])}>
+                      First
+                    </button>
+                  )}
                 </div>
               </div>
             )}
 
-            <details className="move-list-disclosure rv-moves">
-              <summary className="panel-head panel-head--moves move-list-disclosure__summary">
-                <span className="micro">Moves</span>
-                <span className="panel-head__meta">{pairs.length} moves</span>
-              </summary>
-
-              <div className="move-pairs" ref={listRef}>
+            <div className="rv-moves-card">
+              <div className="rv-moves-head">
+                <b>Moves</b>
+                <span>{pairs.length} moves · tap to jump</span>
+              </div>
+              <div className="rv-movelist" ref={listRef}>
                 {pairs.map((pair) => (
-                  <div className="move-pair" key={pair.num}>
-                    <span className="move-pair__num">{pair.num}.</span>
+                  <div className="rv-move-row" key={pair.num}>
+                    <span className="rv-move-num">{pair.num}</span>
                     <MoveCell
                       move={pair.white}
                       isActive={pair.white.ply === safePly}
@@ -2096,18 +1574,426 @@ export default function GameReview({
                     <MoveCell
                       move={pair.black}
                       isActive={pair.black?.ply === safePly}
-                      cellRef={
-                        pair.black?.ply === safePly ? activeCellRef : null
-                      }
+                      cellRef={pair.black?.ply === safePly ? activeCellRef : null}
                       onSelect={() => pair.black && goTo(pair.black.ply)}
                     />
                   </div>
                 ))}
+                {pairs.length === 0 && <p className="rv-movelist__empty">No moves.</p>}
+              </div>
+            </div>
+
+            <div className="rv-acc-row">
+              {["w", "b"].map((side) => {
+                const m = metrics?.bySide?.[side];
+                const sideName = side === "w" ? whiteName : blackName;
+                const val = accuracy?.[side];
+                return (
+                  <div className={`rv-acc rv-acc--${side}`} key={side}>
+                    <div className="rv-acc__top">
+                      <span className="rv-acc__side">{side === "w" ? "White" : "Black"}</span>
+                      <span className="rv-acc__name">{sideName}</span>
+                    </div>
+                    <div className="rv-acc__score" style={{ color: accuracyColor(val) }}>
+                      {val != null ? val.toFixed(1) : "—"}
+                      <small>%</small>
+                    </div>
+                    <span className="rv-acc__sub">
+                      Accuracy · ACPL {typeof m?.acpl === "number" ? m.acpl.toFixed(1) : "—"}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+
+
+            <details className="rv-fold">
+              <summary className="rv-fold__summary">
+                <span>Game report &amp; accuracy details</span>
+                {gameMeta?.result && <span className="rv-chip">{gameMeta.result}</span>}
+              </summary>
+              <div className="rv-fold__body">
+                {openingName && (
+                  <p className="rv-opening">
+                    Opening: <strong>{openingName}</strong>
+                  </p>
+                )}
+                {["w", "b"].map((side) => {
+                  const m = metrics?.bySide?.[side];
+                  const phases = m?.phases ?? {};
+                  const pr = Number(playerRating);
+                  const anchored =
+                    Number.isFinite(pr) &&
+                    pr > 0 &&
+                    m?.accuracy != null &&
+                    m?.acpl != null;
+                  const estVal = anchored ? estimateRating(m.accuracy, m.acpl, pr) : m?.estRating;
+                  const sideName = side === "w" ? whiteName : blackName;
+                  return (
+                    <article className={`rv-report-card rv-report-card--${side}`} key={side}>
+                      <div className="rv-report-card__head">
+                        <span className={`player-chip player-chip--${side}`} aria-hidden="true">
+                          {sideName.trim()[0]?.toUpperCase() ?? side.toUpperCase()}
+                        </span>
+                        <span className="rv-report-card__name">{sideName}</span>
+                        <span className="rv-report-card__acc" style={{ color: accuracyColor(accuracy?.[side]) }}>
+                          {accuracy?.[side] != null ? accuracy[side].toFixed(1) : "—"}%
+                        </span>
+                      </div>
+                      <div className="rv-report-card__meta">
+                        <span>ACPL {typeof m?.acpl === "number" ? m.acpl.toFixed(1) : "—"}</span>
+                        <span>{anchored ? "Anchored est." : "Est. rating"} {estVal ?? "—"}</span>
+                      </div>
+                      <div className="rv-report-card__phases">
+                        {[
+                          ["opening", "Opening"],
+                          ["middlegame", "Middlegame"],
+                          ["endgame", "Endgame"],
+                        ].map(([key, label]) => {
+                          const raw = phases?.[key]?.accuracy;
+                          const num = typeof raw === "number" ? Math.round(raw) : null;
+                          return (
+                            <div className="rv-phase" key={key}>
+                              <span className="rv-phase__k">{label}</span>
+                              <span className="rv-phase__v">{num ?? "—"}</span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                      <div className="rv-report-card__tally">
+                        {tallies?.[side]?.length ? (
+                          tallies[side].map(({ cls, count }) => (
+                            <span className="rv-tally" key={cls} title={`${cls}: ${count}`}>
+                              <MoveBadge classification={cls} size="sm" />
+                              <span>{count}</span>
+                            </span>
+                          ))
+                        ) : (
+                          <span className="rv-report-card__none">No moves</span>
+                        )}
+                      </div>
+                    </article>
+                  );
+                })}
               </div>
             </details>
+
+            <details className="rv-fold">
+              <summary className="rv-fold__summary">
+                <span>Eval trail</span>
+                <span className="rv-fold__hint">Tap graph to jump</span>
+              </summary>
+              <div className="rv-fold__body rv-fold__graph">
+                <EvalGraph
+                  points={graphPoints}
+                  total={total}
+                  ply={safePly}
+                  onJump={goTo}
+                />
+              </div>
+            </details>
+
+            {moments.length > 0 && (
+              <details className="rv-fold">
+                <summary className="rv-fold__summary">
+                  <span>Key moments</span>
+                  <span className="rv-fold__hint">{moments.length}</span>
+                </summary>
+                <div className="rv-fold__body">
+                  <div className="rv-keymoments">
+                    {moments.map((m) => {
+                      const dotColor =
+                        m.kind === "brilliant" ? CLASS_COLORS.Brilliant :
+                        m.kind === "great" ? CLASS_COLORS.Great :
+                        m.kind === "tricky" ? CLASS_COLORS.Tricky :
+                        m.kind === "blunder" ? CLASS_COLORS.Blunder :
+                        m.kind === "mistake" ? CLASS_COLORS.Mistake :
+                        m.kind === "missed-opportunity" ? CLASS_COLORS.Miss :
+                        m.kind === "missed-mate" ? CLASS_COLORS.Blunder :
+                        "var(--ink-muted)";
+                      return (
+                        <button
+                          key={`${m.index}-${m.kind}`}
+                          type="button"
+                          className="rv-moment"
+                          style={{ "--moment-color": dotColor }}
+                          onClick={() => goTo(m.index + 1)}
+                          title={`Jump to ply ${m.index + 1}`}
+                        >
+                          <span className="rv-moment__dot" aria-hidden="true" />
+                          <span>{m.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </details>
+            )}
+
+            <div className="rv-side-actions">
+              {mistakePlies.length > 0 ? (
+                <button
+                  type="button"
+                  className="rv-btn rv-btn--accent"
+                  onClick={() => goTo(mistakePlies[0])}
+                >
+                  Jump to first mistake
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="rv-btn rv-btn--accent"
+                  onClick={() => goTo(1)}
+                  disabled={total === 0}
+                >
+                  Replay from move 1
+                </button>
+              )}
+              {onTrainMistakes && (
+                <button type="button" className="rv-btn" onClick={onTrainMistakes}>
+                  Train mistakes
+                </button>
+              )}
+            </div>
           </aside>
-        )}
-      </div>
+        </div>
+      )}
+
+      {showLoad && (
+        <div className="rv-drawer" role="dialog" aria-modal="true" aria-label="Load game">
+          <div className="rv-drawer__scrim" onClick={() => setShowLoad(false)} />
+          <aside className="rv-drawer__panel">
+            <div className="rv-drawer__head">
+              <div>
+                <span className="rv-eyebrow">Load game</span>
+                <strong className="rv-drawer__title">Pick a game to review</strong>
+              </div>
+              <button
+                type="button"
+                className="rv-drawer__close"
+                onClick={() => setShowLoad(false)}
+                aria-label="Close load game"
+              >
+                ×
+              </button>
+            </div>
+
+            <div className="rv-drawer__body">
+              <form className="load-form" onSubmit={handleFetch}>
+                <label className="rv-drawer__label" htmlFor="rv-username">Chess.com username</label>
+                <input
+                  id="rv-username"
+                  className="field"
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  placeholder="e.g. hikaru"
+                  aria-label="Chess.com username"
+                  autoComplete="off"
+                  spellCheck="false"
+                />
+                <button
+                  type="submit"
+                  className="plaque plaque--sun plaque--wide rv-cta"
+                  disabled={busy}
+                >
+                  {fetching ? "Fetching…" : "Fetch games"}
+                </button>
+              </form>
+
+              <div className="load-actions rv-load-actions">
+                <button
+                  type="button"
+                  className="plaque plaque--line plaque--sm"
+                  onClick={() => handleAnalyze(SAMPLE_PGN)}
+                  disabled={busy || !engine}
+                >
+                  Sample game
+                </button>
+                <button
+                  type="button"
+                  className="plaque plaque--line plaque--sm"
+                  onClick={() => fileRef.current?.click()}
+                  disabled={busy}
+                >
+                  Upload PGN
+                </button>
+                <input
+                  ref={fileRef}
+                  type="file"
+                  accept=".pgn,text/plain"
+                  className="sr-only"
+                  onChange={handleFileChange}
+                  aria-label="Upload PGN file"
+                />
+              </div>
+
+              <details className="load-pgn load-secondary rv-pgn-details">
+                <summary className="micro">Paste PGN / options</summary>
+                <label className="load-pgn load-pgn--rating load-secondary__field">
+                  <span className="micro">Your rating (optional, anchors estimate)</span>
+                  <input
+                    className="field field--rating"
+                    type="number"
+                    min="100"
+                    max="3500"
+                    inputMode="numeric"
+                    value={playerRating}
+                    onChange={(e) => setPlayerRating(e.target.value)}
+                    placeholder="e.g. 1200"
+                    aria-label="Player rating"
+                  />
+                </label>
+                <textarea
+                  className="field field--area"
+                  rows={3}
+                  value={pgnInput}
+                  onChange={(e) => setPgnInput(e.target.value)}
+                  placeholder="1. e4 e5 2. Nf3 …"
+                  aria-label="Paste PGN"
+                  spellCheck="false"
+                />
+                <button
+                  type="button"
+                  className="plaque plaque--line plaque--sm plaque--wide"
+                  onClick={handlePasteAnalyse}
+                  disabled={busy || !engine || !pgnInput.trim()}
+                >
+                  Analyse PGN
+                </button>
+              </details>
+
+              {error && (
+                <p className="notice notice--error load-notice" role="alert">
+                  {error}
+                </p>
+              )}
+
+              {pgn && (
+                <>
+                  <div className="load-sub">
+                    <span className="micro">From Play Engine</span>
+                    <span className="panel-head__meta">1 game</span>
+                  </div>
+                  <button
+                    type="button"
+                    className="plaque plaque--line plaque--sm plaque--wide"
+                    onClick={() => handleAnalyze(pgn)}
+                    disabled={busy || !engine}
+                  >
+                    {analyzing ? "Analysing…" : "Analyse last game"}
+                  </button>
+                </>
+              )}
+
+              {games.length > 0 && (
+                <>
+                  <div className="load-sub">
+                    <span className="micro">Latest games</span>
+                    <span className="panel-head__meta">{games.length}</span>
+                  </div>
+                  <ul className="game-list">
+                    {games.map((g, i) => (
+                      <li key={g.url ?? i}>
+                        <button
+                          type="button"
+                          className="game-row"
+                          onClick={() => handleAnalyze(g.pgn, g)}
+                          disabled={busy || !engine}
+                        >
+                          <span className="game-row__players">
+                            <b>{g.white?.username ?? "White"}</b>
+                            <i>vs</i>
+                            <b>{g.black?.username ?? "Black"}</b>
+                          </span>
+                          <span className="game-row__meta">
+                            {gameResult(g)} · {g.time_class ?? "chess"} · {gameDate(g)}
+                          </span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="load-hint">Pick a game to analyse every move.</p>
+                </>
+              )}
+
+              {games.length === 0 && !pgn && (
+                <p className="load-hint">
+                  Pull the most recent public games from a Chess.com account.
+                </p>
+              )}
+
+              <div className="rv-mode">
+                <div className="load-sub">
+                  <span className="micro">Mode</span>
+                  <span className="panel-head__meta">Stockfish 19</span>
+                </div>
+                <div className="segmented segmented--sm rv-mode__control" role="group" aria-label="Analysis mode">
+                  {ANALYSIS_MODES.map((m) => (
+                    <button
+                      key={m.id}
+                      type="button"
+                      className={modeId === m.id ? "is-active" : ""}
+                      aria-pressed={modeId === m.id}
+                      onClick={() => setModeId(m.id)}
+                      disabled={analyzing}
+                    >
+                      {m.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {hasAnalysis && analysedPgn && !sameMode(mode, lastRun?.mode ?? (lastRun?.depth ? { kind: lastRun.depth === 16 ? "deep" : "quick", depth: lastRun.depth } : null)) && (
+                <button
+                  type="button"
+                  className="plaque plaque--line plaque--sm plaque--wide load-rerun"
+                  onClick={() => handleAnalyze(analysedPgn)}
+                  disabled={busy || !engine}
+                >
+                  Re-analyse · {modeLabel(mode)}
+                </button>
+              )}
+
+              <details className="load-secondary load-secondary--archive rv-archive">
+                <summary className="micro">Saved games <span className="panel-head__meta">{archive.length}</span></summary>
+                {storageNotice && <p className="note" role="status">{storageNotice}</p>}
+                {archive.length === 0 ? (
+                  <p className="load-hint">Analysed games appear here.</p>
+                ) : (
+                  <ul className="game-list" aria-label="Saved games">
+                    {archive.slice(0, 8).map((g) => (
+                      <li key={g.id} className="archive-row">
+                        <button
+                          type="button"
+                          className={`game-row${lastArchiveId === g.id ? " is-active" : ""}`}
+                          onClick={() => openArchiveRecord(g)}
+                          disabled={analyzing}
+                        >
+                          <span className="game-row__players">
+                            {g.meta?.white ?? "White"} vs {g.meta?.black ?? "Black"}
+                          </span>
+                          <span className="game-row__meta">
+                            {g.meta?.result ?? "*"} · {g.opening || "Opening"} · {modeLabel(g.mode)} · {formatDate(g.playedAt ?? g.createdAt)}
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          className="plaque plaque--line plaque--sm"
+                          aria-label={`Delete ${g.meta?.white ?? "White"} vs ${g.meta?.black ?? "Black"}`}
+                          onClick={(e) => { e.stopPropagation(); handleDeleteArchive(g.id); }}
+                          disabled={analyzing}
+                        >
+                          Delete
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </details>
+            </div>
+          </aside>
+        </div>
+      )}
 
       {showShortcuts && <ShortcutsModal onClose={() => setShowShortcuts(false)} />}
       {showSettings && (
