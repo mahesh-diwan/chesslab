@@ -123,8 +123,8 @@ function legalMoveStyles(fen, square) {
     return styles;
   }
   styles[square] = {
-    backgroundColor: "rgba(92, 200, 255, 0.24)",
-    boxShadow: "inset 0 0 0 3px rgba(92, 200, 255, 0.52)",
+    backgroundColor: "rgba(255, 107, 61, 0.24)",
+    boxShadow: "inset 0 0 0 3px rgba(255, 107, 61, 0.55)",
   };
   let moves = [];
   try {
@@ -138,12 +138,12 @@ function legalMoveStyles(fen, square) {
     seen.add(move.to);
     if (game.get(move.to)) {
       styles[move.to] = {
-        boxShadow: "inset 0 0 0 4px rgba(92, 200, 255, 0.72)",
+        boxShadow: "inset 0 0 0 4px rgba(255, 107, 61, 0.75)",
       };
     } else {
       styles[move.to] = {
         backgroundImage:
-          "radial-gradient(circle at center, rgba(92, 200, 255, 0.85) 0 15%, transparent 17%)",
+          "radial-gradient(circle at center, rgba(255, 107, 61, 0.9) 0 15%, transparent 17%)",
       };
     }
   }
@@ -672,7 +672,7 @@ export default function Lab({ engine }) {
     if (mode !== "analyse" || !engineBest) return [];
     const parsed = parseUci(engineBest);
     if (!parsed) return [];
-    return [{ startSquare: parsed.from, endSquare: parsed.to, color: "rgba(92, 200, 255, 0.85)" }];
+    return [{ startSquare: parsed.from, endSquare: parsed.to, color: "rgba(255, 107, 61, 0.9)" }];
   }, [mode, engineBest]);
 
   const squareStyles = useMemo(() => {
@@ -680,8 +680,8 @@ export default function Lab({ engine }) {
     if (mode === "analyse" && lastMove?.uci) {
       const u = lastMove.uci;
       if (u.length >= 4) {
-        styles[u.slice(0, 2)] = { backgroundColor: "rgba(92, 200, 255, 0.22)" };
-        styles[u.slice(2, 4)] = { backgroundColor: "rgba(92, 200, 255, 0.22)" };
+        styles[u.slice(0, 2)] = { backgroundColor: "rgba(255, 107, 61, 0.22)" };
+        styles[u.slice(2, 4)] = { backgroundColor: "rgba(255, 107, 61, 0.22)" };
       }
     }
     if (mode === "analyse" && selectedSquare) {
@@ -979,7 +979,7 @@ export default function Lab({ engine }) {
                     engineLines.map((line, index) => {
                       const pvMoves = pvToSan(fen, line.pv || line.move || "");
                       const first = pvMoves[0]?.uci ?? line.move ?? null;
-                      const pvText = lineToText(pvMoves);
+                      const pvText = lineToText(pvMoves.slice(1));
                       const tone = evalTone(line.score, line.mate);
                       return (
                         <button
@@ -997,7 +997,9 @@ export default function Lab({ engine }) {
                               {pvMoves[0]?.san && <span className="lb-line-card__move">{pvMoves[0].san}</span>}
                               {index === 0 && <span className="lb-line-card__tag">best</span>}
                             </span>
-                            <span className="lab-line-pv lb-line-card__pv">{pvText || first || "—"}</span>
+                            {pvText ? (
+                              <span className="lab-line-pv lb-line-card__pv">{pvText}</span>
+                            ) : null}
                           </span>
                           <span className="lb-line-card__play" aria-hidden="true">▸</span>
                         </button>

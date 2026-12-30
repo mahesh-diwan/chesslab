@@ -188,21 +188,6 @@ export default function App() {
       </aside>
 
       <div className="app-main">
-        <header className="top">
-          <div className="top-in shell">
-            <a className="brand" href="#top" aria-label="ChessLab home">
-              <BrandMark />
-              <span className="brand-name">ChessLab</span>
-              <span className="brand-tag">Mistake Trainer</span>
-            </a>
-            <div className="top-meta" title="Stockfish 19 Lite worker">
-              <span className={`engine-dot${engineClient ? " is-ready" : ""}`} aria-hidden="true" />
-              <span className="meta-wide">STOCKFISH 19 · LOCAL</span>
-              <span className="regmark" aria-hidden="true" />
-            </div>
-          </div>
-        </header>
-
         <div className="arcade-hud shell" aria-label="Player progress">
           <section className="arcade-player">
             <div
@@ -244,7 +229,9 @@ export default function App() {
           </section>
 
           <section className="arcade-streak" title="Daily training streak">
-            <span className="arcade-streak__flame" aria-hidden="true">🔥</span>
+            <span className="arcade-streak__flame" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3c.5 3.2-1.4 4.8-2.8 6.4C7.8 11 7 12.6 7 14.2A5 5 0 0 0 17 14.2c0-2.6-1.7-4.2-3.1-5.9C13.1 7.3 12.4 5.4 12 3Z"/><path d="M12 21a2.7 2.7 0 0 0 2.7-2.7c0-1.5-1-2.4-2.7-4.3-1.7 1.9-2.7 2.8-2.7 4.3A2.7 2.7 0 0 0 12 21Z"/></svg>
+            </span>
             <div>
               <strong className="arcade-streak__num">{gamification.streakDays}</strong>
               <span className="arcade-streak__label">
@@ -355,9 +342,9 @@ export default function App() {
         {(() => {
           const daily = gamification.daily;
           const circuit = [
-            { key: "review", label: "Review a game", hint: daily.reviewed ? "Logged" : "Analyze", done: daily.reviewed, tab: "review" },
-            { key: "tactics", label: "Solve 3 tactics", hint: `${daily.tactics}/3`, done: daily.tactics >= 3, tab: "puzzles" },
-            { key: "arena", label: "Finish an arena game", hint: daily.arena ? "Logged" : "Play", done: daily.arena, tab: "play" },
+            { key: "review", label: "Review", hint: daily.reviewed ? "Done" : "1 game", done: daily.reviewed, tab: "review" },
+            { key: "tactics", label: "Tactics", hint: `${daily.tactics}/3`, done: daily.tactics >= 3, tab: "puzzles" },
+            { key: "arena", label: "Arena", hint: daily.arena ? "Done" : "1 game", done: daily.arena, tab: "play" },
           ];
           const doneCount = circuit.filter((step) => step.done).length;
           return (
@@ -400,43 +387,11 @@ export default function App() {
         <main id="top">
           <section className="hero">
             <div className="hero-in shell" key={tab.key}>
-              <div className="hero-main">
-                <div className="hero-kicker">
-                  <span className="eyebrow">
-                    {tab.idx} / {tab.label}
-                  </span>
-                  <span className="hero-kicker__line" aria-hidden="true" />
-                  <span className="hero-kicker__tag">local engine / your games</span>
-                </div>
-                <div className="hero-title-wrap">
-                  <span className="hero-ghost" aria-hidden="true">{tab.idx}</span>
-                  <h1 className="hero-title">{tab.title}</h1>
-                </div>
-                <p className="hero-lead">{tab.lead}</p>
-                <div className="hero-chips" aria-hidden="true">
-                  <span className="hero-chip is-sun">analyze</span>
-                  <span className="hero-chip is-jade">drill</span>
-                  <span className="hero-chip is-lapis">play</span>
-                  <span className="hero-chip is-amber">study</span>
-                </div>
-              </div>
-
-              <aside className="hero-side" aria-label="Specifications">
-                <div className="hero-side__head">
-                  <span className="micro">Specimen</span>
-                  <span className="regmark" aria-hidden="true" />
-                </div>
-                <div className="hero-specs">
-                  {tab.specs.map(([k, v]) => (
-                    <div className="spec" key={k}>
-                      <span className="spec__k">{k}</span>
-                      <span className="spec__lead" aria-hidden="true" />
-                      <span className="spec__v">{v}</span>
-                    </div>
-                  ))}
-                </div>
-                <p className="hero-side__note">{tab.note}</p>
-              </aside>
+              <span className="eyebrow">
+                {tab.idx} / {tab.label}
+              </span>
+              <h1 className="hero-title">{tab.title}</h1>
+              <p className="hero-lead">{tab.lead}</p>
             </div>
           </section>
 
@@ -487,45 +442,7 @@ export default function App() {
           </div>
         </main>
 
-        <footer className="foot">
-          <div className="shell">
-            <div className="foot-in">
-              <div>
-                <p className="foot-motto">Study the game you played.</p>
-                <p className="foot-makers">
-                  Built on Stockfish 19, chess.js and the public Chess.com API.
-                  Analysis runs in a local worker. Your games stay on this device.
-                </p>
-              </div>
-              <div className="foot-specs" aria-label="Runtime facts">
-                <div className="spec">
-                  <span className="spec__k">Engine</span>
-                  <span className="spec__lead" aria-hidden="true" />
-                  <span className="spec__v">Stockfish 19 · lite-single</span>
-                </div>
-                <div className="spec">
-                  <span className="spec__k">Analysis</span>
-                  <span className="spec__lead" aria-hidden="true" />
-                  <span className="spec__v">depth 12/16 or verified node budget</span>
-                </div>
-                <div className="spec">
-                  <span className="spec__k">Storage</span>
-                  <span className="spec__lead" aria-hidden="true" />
-                  <span className="spec__v">local IndexedDB</span>
-                </div>
-                <div className="spec">
-                  <span className="spec__k">Games</span>
-                  <span className="spec__lead" aria-hidden="true" />
-                  <span className="spec__v">Chess.com public archives</span>
-                </div>
-              </div>
-            </div>
-            <div className="foot-end">
-              <p>ChessLab 2026</p>
-              <p>Warm paper, clear moves. No account, no upload.</p>
-            </div>
-          </div>
-        </footer>
+
       </div>
 
       <nav className="dock" aria-label="Workspace">

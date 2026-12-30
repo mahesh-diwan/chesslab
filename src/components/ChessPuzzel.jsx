@@ -162,7 +162,7 @@ export default function Puzzles({
             aria-label="Spot the blunder"
             onClick={() => setMode("blunder")}
           >
-            <span className="pz-mode-tab__glyph" aria-hidden="true">🎯</span>
+            <span className="pz-mode-tab__glyph" aria-hidden="true"></span>
             <span className="pz-mode-tab__text">
               <span className="pz-mode-tab__name">Spot the blunder</span>
               <span className="pz-mode-tab__sub">Judge the move, punish it</span>
@@ -467,7 +467,7 @@ function MistakeDeck({ onGoReview, onGameEvent, gamification = null }) {
     return (
       <div className="empty-state pz-empty">
         <span className="pz-empty__glyph" aria-hidden="true">🛡️</span>
-        <span className="pz-empty__kicker">NO BOSSES YET</span>
+        <span className="pz-empty__kicker">YOUR MISTAKE DECK</span>
         <h2 className="empty-state__title">No mistake cards yet.</h2>
         <p className="empty-state__text">
           Analyse a game in Game Review first. Mistakes, misses, and blunders become cards here.
@@ -491,7 +491,7 @@ function MistakeDeck({ onGoReview, onGameEvent, gamification = null }) {
         </p>
         <div className="pz-empty__stats">
           <span className="pz-mini-stat"><b>{dueCount}</b> due now</span>
-          <span className="pz-mini-stat"><b>{activeCards.length}</b> bosses</span>
+          <span className="pz-mini-stat"><b>{activeCards.length}</b> cards</span>
           <span className="pz-mini-stat"><b>{newTodayCount}/{NEW_CARDS_PER_DAY}</b> new today</span>
         </div>
         {notice ? <p className="feedback is-bad" role="status">{notice}</p> : null}
@@ -573,9 +573,9 @@ function MistakeDeck({ onGoReview, onGameEvent, gamification = null }) {
           <div className="arcade-mission__head pz-boss__head">
             <span className="arcade-mission__glyph pz-boss__glyph" aria-hidden="true">👾</span>
             <div className="pz-boss__titles">
-              <span className="arcade-mission__k pz-boss__k">BOSS MISTAKE</span>
+              <span className="arcade-mission__k pz-boss__k">MISTAKE CARD</span>
               <p className="arcade-mission__title pz-boss__title">
-                {card ? `Fix ${card.playedSan || "this move"}` : "No boss loaded"}
+                {card ? `Fix ${card.playedSan || "this move"}` : "No card loaded"}
               </p>
             </div>
             <span className="pz-reward-chip arcade-reward">+10 XP</span>
@@ -937,7 +937,7 @@ function SpotBlunder({ engine, onGoReview, onGameEvent, gamification = null }) {
   if (!items.length) {
     return (
       <div className="empty-state pz-empty">
-        <span className="pz-empty__glyph" aria-hidden="true">🎯</span>
+        <span className="pz-empty__glyph" aria-hidden="true"></span>
         <span className="pz-empty__kicker">NO DRILLS YET</span>
         <h2 className="empty-state__title">No drills yet.</h2>
         <p className="empty-state__text">
@@ -982,7 +982,7 @@ function SpotBlunder({ engine, onGoReview, onGameEvent, gamification = null }) {
 
         <div className="puzzle-key-stats pz-stats" aria-label="Drill stats">
           <div className="puzzle-key-stat pz-stat pz-stat--due">
-            <span className="pz-stat__icon" aria-hidden="true">🎯</span>
+            <span className="pz-stat__icon" aria-hidden="true"></span>
             <span className="pz-stat__body">
               <span className="puzzle-key-stat__k pz-stat__k">Drill</span>
               <span className="puzzle-key-stat__v pz-stat__v">{safeIndex + 1}/{items.length}</span>
@@ -1017,7 +1017,7 @@ function SpotBlunder({ engine, onGoReview, onGameEvent, gamification = null }) {
 
         <div className="arcade-mission arcade-mission--boss pz-boss">
           <div className="arcade-mission__head pz-boss__head">
-            <span className="arcade-mission__glyph pz-boss__glyph" aria-hidden="true">🎯</span>
+            <span className="arcade-mission__glyph pz-boss__glyph" aria-hidden="true"></span>
             <div className="pz-boss__titles">
               <span className="arcade-mission__k pz-boss__k">BOSS CHECK</span>
               <p className="arcade-mission__title pz-boss__title">

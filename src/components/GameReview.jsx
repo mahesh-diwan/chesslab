@@ -412,14 +412,6 @@ export default function GameReview({
   const boardRef = useRef(null);
   const fileRef = useRef(null);
 
-  const loadRef = useRef(null);
-  const movesRef = useRef(null);
-  useEffect(() => {
-    if (window.innerWidth > 900) {
-      if (loadRef.current) loadRef.current.open = true;
-      if (movesRef.current) movesRef.current.open = true;
-    }
-  }, []);
   const abortRef = useRef(null);
   const settingsRef = useRef(settings);
   const archiveRef = useRef(archive);
@@ -1030,7 +1022,7 @@ export default function GameReview({
         {
           startSquare: bestUci.slice(0, 2),
           endSquare: bestUci.slice(2, 4),
-          color: "#5cc8ff",
+          color: "#ff6b3d",
         },
       ]
     : [];
@@ -1050,7 +1042,7 @@ export default function GameReview({
   if (activeMove && !retry) {
     for (const sq of [activeMove.from, activeMove.to]) {
       squareStyles[sq] = {
-        backgroundColor: "rgba(92, 200, 255, 0.24)",
+        backgroundColor: "rgba(255, 107, 61, 0.24)",
       };
     }
   }
@@ -1209,7 +1201,7 @@ export default function GameReview({
             />
           </div>
 
-          <details ref={loadRef} className="load-pgn load-secondary rv-pgn-details">
+          <details className="load-pgn load-secondary rv-pgn-details">
             <summary className="micro">Paste PGN / options</summary>
             <label className="load-pgn load-pgn--rating load-secondary__field">
               <span className="micro">Your rating (optional, anchors estimate)</span>
@@ -1665,7 +1657,7 @@ export default function GameReview({
             <div className="review-summary rv-report">
               <div className="rv-report__head">
                 <div>
-                  <span className="rv-eyebrow">Quest debrief</span>
+                  <span className="rv-eyebrow">Accuracy</span>
                   <h3 className="rv-report__title">Game report</h3>
                 </div>
                 {gameMeta?.result && (
@@ -2027,7 +2019,7 @@ export default function GameReview({
               ) : (
                 <>
                   <div className="rv-move-card__eyebrow">
-                    <span className="rv-eyebrow">Kick-off</span>
+                    <span className="rv-eyebrow">Current move</span>
                     <span className="rv-move-card__ply">PLY 00</span>
                   </div>
                   <p className="move-card__title">Starting position</p>
@@ -2087,7 +2079,7 @@ export default function GameReview({
               </div>
             )}
 
-            <details ref={movesRef} className="move-list-disclosure rv-moves">
+            <details className="move-list-disclosure rv-moves">
               <summary className="panel-head panel-head--moves move-list-disclosure__summary">
                 <span className="micro">Moves</span>
                 <span className="panel-head__meta">{pairs.length} moves</span>
