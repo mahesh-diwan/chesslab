@@ -84,6 +84,29 @@ function lineToText(moves) {
   return moves.map((m) => m.san).join(" ");
 }
 
+function buildPvPreviewMoves(baseFen, pv) {
+  if (!pv || typeof pv !== "string") return [];
+  let game;
+  try {
+    game = new Chess(baseFen);
+  } catch {
+    return [];
+  }
+  const out = [];
+  for (const token of pv.trim().split(/\s+/)) {
+    if (!/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(token)) break;
+    let move = null;
+    try {
+      move = game.move({ from: token.slice(0, 2), to: token.slice(2, 4), promotion: token[4] });
+    } catch {
+      move = null;
+    }
+    if (!move) break;
+    out.push({ san: move.san, uci: token, fenAfter: game.fen() });
+  }
+  return out;
+}
+
 function parseUci(uci) {
   if (!uci || typeof uci !== "string" || uci.length < 4) return null;
   if (!/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(uci)) return null;
@@ -149,6 +172,8 @@ export default function Lab({ engine }) {
   const [engineBest, setEngineBest] = useState(null);
   const [engineStatus, setEngineStatus] = useState("idle");
   const [fenInput, setFenInput] = useState(START_FEN);
+  const [analyzeNonce, setAnalyzeNonce] = useState(0);
+  const [pvPreview, setPvPreview] = useState(null); // { baseFen, baseHistory, moves, idx }
 
   const searchRef = useRef(0);
 
@@ -201,7 +226,7 @@ export default function Lab({ engine }) {
     return () => {
       controller.abort();
     };
-  }, [engine, fen, mode]);
+  }, [engine, fen, mode, analyzeNonce]);
 
   const turn = useMemo(() => {
     if (!isValidFen(fen)) return "w";
@@ -211,6 +236,40 @@ export default function Lab({ engine }) {
   function clearMessages() {
     setNotice("");
     setCopyFallback("");
+  }
+
+  function exitPvPreview() {
+    if (!pvPreview) return;
+    setFen(pvPreview.baseFen);
+    setHistory(pvPreview.baseHistory);
+    setSelectedSquare(null);
+    setPvPreview(null);
+  }
+
+  function startPvPreview() {
+    if (mode !== "analyse" || !topLine) return;
+    const pv = topLine.pv || topLine.move || "";
+    const moves = buildPvPreviewMoves(fen, pv);
+    if (moves.length === 0) {
+      setNotice("No PV1 moves to preview.");
+      return;
+    }
+    clearMessages();
+    setSelectedSquare(null);
+    setPvPreview({ baseFen: fen, baseHistory: [...history], moves, idx: 1 });
+    setFen(moves[0].fenAfter);
+  }
+
+  function stepPvPreview(delta) {
+    setPvPreview((prev) => {
+      if (!prev) return prev;
+      const nextIdx = Math.max(0, Math.min(prev.moves.length, prev.idx + delta));
+      if (nextIdx === prev.idx) return prev;
+      const nextFen = nextIdx === 0 ? prev.baseFen : prev.moves[nextIdx - 1].fenAfter;
+      setFen(nextFen);
+      setSelectedSquare(null);
+      return { ...prev, idx: nextIdx };
+    });
   }
 
   async function copyText(text, label) {
@@ -228,6 +287,7 @@ export default function Lab({ engine }) {
   }
 
   function resetToRoot() {
+    setPvPreview(null);
     setFen(rootFen);
     setFenInput(rootFen);
     setHistory([]);
@@ -241,6 +301,7 @@ export default function Lab({ engine }) {
       setEditError("Invalid FEN. Position not changed.");
       return false;
     }
+    setPvPreview(null);
     setFen(nextFen);
     setFenInput(nextFen);
     if (asRoot) setRootFen(nextFen);
@@ -252,6 +313,10 @@ export default function Lab({ engine }) {
   }
 
   function playUci(uci) {
+    if (pvPreview) {
+      exitPvPreview();
+      return false;
+    }
     const parsed = parseUci(uci);
     if (!parsed) return false;
     let game;
@@ -279,6 +344,7 @@ export default function Lab({ engine }) {
 
   function onAnalysePieceDrop({ sourceSquare, targetSquare }) {
     if (mode !== "analyse") return false;
+    if (pvPreview) { exitPvPreview(); return false; }
     if (!sourceSquare || !targetSquare) return false;
     if (sourceSquare === targetSquare) return false;
     // Try direct move
@@ -317,6 +383,7 @@ export default function Lab({ engine }) {
 
   function onAnalyseSquareClick({ square }) {
     if (mode !== "analyse" || !square) return;
+    if (pvPreview) { exitPvPreview(); return; }
     let game;
     try {
       game = new Chess(fen);
@@ -368,6 +435,7 @@ export default function Lab({ engine }) {
   }
   function onEditSquareClick({ square }) {
     if (mode !== "edit" || !square) return;
+    if (pvPreview) setPvPreview(null);
     clearMessages();
     if (editTool?.erase) {
       const next = setPieceOnFen(fen, square, null);
@@ -393,6 +461,7 @@ export default function Lab({ engine }) {
   function onEditPieceDrop({ sourceSquare, targetSquare }) {
     if (mode !== "edit") return false;
     if (!sourceSquare) return false;
+    if (pvPreview) setPvPreview(null);
     clearMessages();
 
     // Off-board drop: remove piece if not king.
@@ -482,6 +551,7 @@ export default function Lab({ engine }) {
       setEditError("Could not clear board.");
       return;
     }
+    setPvPreview(null);
     setFen(cleared);
     setFenInput(cleared);
     setEditError("");
@@ -489,19 +559,25 @@ export default function Lab({ engine }) {
   }
 
   function handleAnalyseThis() {
-    if (!isValidFen(fen)) {
+    const sourceFen = pvPreview ? pvPreview.baseFen : fen;
+    if (!isValidFen(sourceFen)) {
       setEditError("Invalid FEN. Fix position before analysing.");
       return;
     }
-    setRootFen(fen);
+    setPvPreview(null);
+    setFen(sourceFen);
+    setFenInput(sourceFen);
+    setRootFen(sourceFen);
     setHistory([]);
     setSelectedSquare(null);
     setEditError("");
     clearMessages();
     setMode("analyse");
+    setAnalyzeNonce((n) => n + 1);
   }
 
   function handleBack() {
+    if (pvPreview) { exitPvPreview(); return; }
     if (history.length === 0) {
       setFen(rootFen);
       setSelectedSquare(null);
@@ -517,6 +593,18 @@ export default function Lab({ engine }) {
 
   function handleReset() {
     resetToRoot();
+  }
+
+  function handleAnalyze() {
+    if (mode !== "analyse") {
+      handleAnalyseThis();
+      return;
+    }
+    if (pvPreview) {
+      exitPvPreview();
+    }
+    setAnalyzeNonce((n) => n + 1);
+    setNotice("Analysis refreshed.");
   }
 
   function handleFlip() {
@@ -547,6 +635,10 @@ export default function Lab({ engine }) {
   const topLine = engineLines[0] ?? null;
   const evalPercent = topLine ? scoreToPercent(topLine.score, topLine.mate) : 50;
   const evalLabel = topLine ? formatEval(topLine.score, topLine.mate) : "—";
+  const topPvFen = pvPreview?.baseFen ?? fen;
+  const topPvMoves = topLine ? pvToSan(topPvFen, topLine.pv || topLine.move || "") : [];
+  const topPvText = lineToText(topPvMoves);
+  const canPreviewPv = mode === "analyse" && topPvMoves.length > 0;
 
   const arrows = useMemo(() => {
     if (mode !== "analyse" || !engineBest) return [];
@@ -609,8 +701,8 @@ export default function Lab({ engine }) {
             <span className="micro">Position</span>
             <span className="board-meta__readout">{mode === "analyse" ? (engineStatus === "searching" ? "Engine searching…" : "Free analysis") : "Edit board"}</span>
             <div className="lab-board-meta__actions">
-              <button type="button" className={`plaque plaque--line plaque--sm${mode === "analyse" ? " is-active" : ""}`} aria-pressed={mode === "analyse"} onClick={() => { setMode("analyse"); setEditError(""); clearMessages(); setSelectedSquare(null); }}>Analyse</button>
-              <button type="button" className={`plaque plaque--line plaque--sm${mode === "edit" ? " is-active" : ""}`} aria-pressed={mode === "edit"} onClick={() => { setMode("edit"); setSelectedSquare(null); clearMessages(); }}>Edit</button>
+              <button type="button" className={`plaque plaque--line plaque--sm${mode === "analyse" ? " is-active" : ""}`} aria-pressed={mode === "analyse"} onClick={() => { setPvPreview(null); setMode("analyse"); setEditError(""); clearMessages(); setSelectedSquare(null); }}>Analyse</button>
+              <button type="button" className={`plaque plaque--line plaque--sm${mode === "edit" ? " is-active" : ""}`} aria-pressed={mode === "edit"} onClick={() => { setPvPreview(null); setMode("edit"); setSelectedSquare(null); clearMessages(); }}>Edit</button>
             </div>
           </div>
 
@@ -624,25 +716,105 @@ export default function Lab({ engine }) {
             </div>
           </div>
 
-          <div className="lab-board-controls">
-            <button type="button" className="plaque plaque--line plaque--sm" onClick={handleFlip}>Flip</button>
-            <button type="button" className="plaque plaque--line plaque--sm" onClick={handleReset}>Reset</button>
-            {mode === "analyse" && (
-              <button type="button" className="plaque plaque--line plaque--sm" onClick={handleBack} disabled={history.length === 0}>Back</button>
-            )}
-            <button type="button" className="plaque plaque--line plaque--sm" onClick={handleCopyFen}>Copy FEN</button>
-            <button type="button" className="plaque plaque--line plaque--sm" onClick={handleCopyLink}>Copy link</button>
-            <button type="button" className="plaque plaque--line plaque--sm" onClick={handleCopyPgn}>Copy PGN</button>
-          </div>
-
-          {(notice || copyFallback) && (
-            <div className="lab-copy-block">
-              {notice && <p className="note" role="status">{notice}</p>}
-              {copyFallback && (
-                <textarea className="field field--area lab-copy-fallback" rows={2} readOnly value={copyFallback} aria-label="Copy fallback" />
-              )}
+          {mode === "analyse" && (
+            <div className="lab-top-pv" aria-label="Top engine line">
+              <div className="lab-top-pv__head">
+                <span className="micro">Top line</span>
+                <span className="lab-top-pv__score">{evalLabel}</span>
+                {engineStatus === "searching" && <span className="micro">searching…</span>}
+              </div>
+              <p className="lab-top-pv__line">
+                {topPvText || (engine ? (engineStatus === "searching" ? "Calculating…" : "No line yet.") : "Engine starting…")}
+              </p>
+              <div className="lab-top-pv__actions">
+                <button
+                  type="button"
+                  className="plaque plaque--line plaque--sm"
+                  onClick={startPvPreview}
+                  disabled={!canPreviewPv || Boolean(pvPreview)}
+                >
+                  Preview PV1
+                </button>
+                {pvPreview && (
+                  <>
+                    <button type="button" className="plaque plaque--line plaque--sm" onClick={() => stepPvPreview(-1)} disabled={pvPreview.idx === 0}>Prev</button>
+                    <button type="button" className="plaque plaque--line plaque--sm" onClick={() => stepPvPreview(1)} disabled={pvPreview.idx >= pvPreview.moves.length}>Next</button>
+                    <button type="button" className="plaque plaque--line plaque--sm" onClick={exitPvPreview}>Exit preview</button>
+                    <span className="micro">{pvPreview.idx}/{pvPreview.moves.length}</span>
+                  </>
+                )}
+              </div>
             </div>
           )}
+
+          <div className="lab-primary-actions">
+            {mode === "analyse" ? (
+              <button type="button" className="plaque plaque--sun plaque--sm" onClick={handleAnalyze}>
+                Analyze
+              </button>
+            ) : (
+              <button type="button" className="plaque plaque--sun plaque--sm" onClick={handleAnalyseThis}>
+                Analyse this position
+              </button>
+            )}
+            <button type="button" className="plaque plaque--line plaque--sm" onClick={handleCopyFen}>Copy FEN</button>
+            <button type="button" className="plaque plaque--line plaque--sm" onClick={handleReset}>Reset</button>
+            {mode === "analyse" && (
+              <button type="button" className="plaque plaque--line plaque--sm" onClick={handleBack} disabled={history.length === 0 && !pvPreview}>Back</button>
+            )}
+          </div>
+
+          <div className="lab-action-status" aria-live="polite">
+            {notice && <p className="note lab-action-status__note" role="status">{notice}</p>}
+            {editError && <p className="notice notice--error lab-action-status__note" role="alert">{editError}</p>}
+            {copyFallback && (
+              <textarea className="field field--area lab-copy-fallback" rows={2} readOnly value={copyFallback} aria-label="Copy fallback" />
+            )}
+          </div>
+
+          <details className="compact-details lab-setup-details">
+            <summary className="compact-details__summary">
+              <span className="micro">Position setup</span>
+              <span className="compact-details__hint">FEN, orientation, side</span>
+            </summary>
+            <div className="compact-details__body">
+              <div className="lab-setup-actions">
+                <button type="button" className="plaque plaque--line plaque--sm" onClick={handleFlip}>Flip board</button>
+                <button type="button" className="plaque plaque--line plaque--sm" onClick={handleCopyLink}>Copy link</button>
+                <button type="button" className="plaque plaque--line plaque--sm" onClick={handleCopyPgn}>Copy PGN</button>
+              </div>
+
+              {mode === "edit" && (
+                <div className="lab-setup-turn">
+                  <span className="micro">Side to move</span>
+                  <div className="segmented segmented--sm lab-turn-row" role="group" aria-label="Side to move">
+                    <button type="button" className={turn === "w" ? "is-active" : ""} aria-pressed={turn === "w"} onClick={() => handleSideToMove("w")}>White</button>
+                    <button type="button" className={turn === "b" ? "is-active" : ""} aria-pressed={turn === "b"} onClick={() => handleSideToMove("b")}>Black</button>
+                  </div>
+                  <div className="lab-edit-actions">
+                    <button type="button" className="plaque plaque--line plaque--sm" onClick={handleStartPosition}>Start position</button>
+                    <button type="button" className="plaque plaque--line plaque--sm" onClick={handleClearBoard}>Clear board</button>
+                  </div>
+                </div>
+              )}
+
+              <div>
+                <span className="micro">FEN</span>
+                <textarea
+                  className="field field--area lab-fen-input"
+                  rows={3}
+                  value={fenInput}
+                  onChange={(e) => setFenInput(e.target.value)}
+                  aria-label="FEN"
+                  spellCheck="false"
+                />
+                <div className="lab-fen-actions">
+                  <button type="button" className="plaque plaque--line plaque--sm" onClick={handleApplyFenInput}>Load FEN</button>
+                  <button type="button" className="plaque plaque--line plaque--sm" onClick={() => { setFenInput(fen); setEditError(""); }}>Use current</button>
+                </div>
+              </div>
+            </div>
+          </details>
         </div>
 
         <div className="lab-side">
@@ -667,7 +839,7 @@ export default function Lab({ engine }) {
                         type="button"
                         className="game-row lab-line-btn"
                         onClick={() => first && playUci(first)}
-                        disabled={!first}
+                        disabled={!first || Boolean(pvPreview)}
                         aria-label={`Play engine line ${line.multipv ?? index + 1}`}
                       >
                         <span className="micro lab-line-score">{formatEval(line.score, line.mate)}</span>
@@ -724,48 +896,14 @@ export default function Lab({ engine }) {
                 </div>
               </div>
 
-              <div>
-                <span className="micro">Side to move</span>
-                <div className="segmented segmented--sm lab-turn-row" role="group" aria-label="Side to move">
-                  <button type="button" className={turn === "w" ? "is-active" : ""} aria-pressed={turn === "w"} onClick={() => handleSideToMove("w")}>White</button>
-                  <button type="button" className={turn === "b" ? "is-active" : ""} aria-pressed={turn === "b"} onClick={() => handleSideToMove("b")}>Black</button>
-                </div>
-              </div>
-
-              <div className="lab-edit-actions">
-                <button type="button" className="plaque plaque--line plaque--sm" onClick={handleStartPosition}>Start position</button>
-                <button type="button" className="plaque plaque--line plaque--sm" onClick={handleClearBoard}>Clear board</button>
-                <button type="button" className="plaque plaque--sun plaque--sm" onClick={handleAnalyseThis}>Analyse this position</button>
+              <div className="note">
+                <span className="micro">Lab note</span>
+                <p className="lab-note-text">
+                  Edit board pieces, then use <strong>Analyse this position</strong>. Castling and en passant clear on edits. Both kings must remain.
+                </p>
               </div>
             </div>
           )}
-
-          <div>
-            <span className="micro">FEN</span>
-            <textarea
-              className="field field--area lab-fen-input"
-              rows={3}
-              value={fenInput}
-              onChange={(e) => setFenInput(e.target.value)}
-              aria-label="FEN"
-              spellCheck="false"
-            />
-            <div className="lab-fen-actions">
-              <button type="button" className="plaque plaque--line plaque--sm" onClick={handleApplyFenInput}>Load FEN</button>
-              <button type="button" className="plaque plaque--line plaque--sm" onClick={() => { setFenInput(fen); setEditError(""); }}>Use current</button>
-            </div>
-          </div>
-
-          {editError && <p className="notice notice--error" role="alert">{editError}</p>}
-
-          <div className="note">
-            <span className="micro">Lab note</span>
-            <p className="lab-note-text">
-              {mode === "analyse"
-                ? "Moves are legal for the side to move. Engine uses local Stockfish depth 14, three lines."
-                : "Place or erase pieces. Castling and en passant clear on edits. Both kings must remain."}
-            </p>
-          </div>
         </div>
       </div>
     </>

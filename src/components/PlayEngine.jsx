@@ -23,6 +23,29 @@ const PROMOTION_GLYPHS = {
   b: { q: "♛", r: "♜", b: "♝", n: "♞" },
 };
 
+const PIECE_VALUES = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
+
+function materialDelta(game, playerColor) {
+  let white = 0;
+  let black = 0;
+  for (const row of game.board()) {
+    for (const sq of row) {
+      if (!sq) continue;
+      const value = PIECE_VALUES[sq.type] ?? 0;
+      if (sq.color === "w") white += value;
+      else black += value;
+    }
+  }
+  const diff = white - black;
+  const playerDiff = playerColor === "w" ? diff : -diff;
+  if (playerDiff === 0) return { label: "Even", tone: "even", playerDiff: 0 };
+  return {
+    label: playerDiff > 0 ? `+${playerDiff}` : `${playerDiff}`,
+    tone: playerDiff > 0 ? "up" : "down",
+    playerDiff,
+  };
+}
+
 function describeResult(game, playerColor) {
   if (game.isCheckmate()) {
     const lost = game.turn() === playerColor;
@@ -384,6 +407,28 @@ export default function PlayEngine({ engine, onGameEnd }) {
       ? "Game over"
       : `${game.turn() === "w" ? "White" : "Black"} to move · depth 10`;
 
+  const material = materialDelta(game, playerColor);
+  const history = game.history();
+  const movePairs = [];
+  for (let i = 0; i < history.length; i += 2) {
+    movePairs.push({
+      n: i / 2 + 1,
+      w: history[i],
+      b: history[i + 1] ?? "",
+    });
+  }
+  const statusLabel = !engine
+    ? "Engine"
+    : gameOver
+      ? gameOver.outcome === "win"
+        ? "You won"
+        : gameOver.outcome === "loss"
+          ? "You lost"
+          : "Draw"
+      : thinking
+        ? "Engine thinking"
+        : "Your move";
+
   return (
     <>
       <div className="section-head">
@@ -395,13 +440,19 @@ export default function PlayEngine({ engine, onGameEnd }) {
         </span>
       </div>
 
-      <div className="trainer-grid">
-        <div className="work-col">
-          <div className="board-meta">
-            <span className="micro">
-              Playing {playerColor === "w" ? "White" : "Black"}
-            </span>
-            <span className="board-meta__readout">{readout}</span>
+      <div className="trainer-grid play-layout">
+        <div className="work-col play-work">
+          <div className="board-meta play-board-meta">
+            <div className="play-board-meta__left">
+              <span className="micro">
+                Playing {playerColor === "w" ? "White" : "Black"}
+              </span>
+              <span className="board-meta__readout">{readout}</span>
+            </div>
+            <div className={`play-material play-material--${material.tone}`} aria-label={`Material ${material.label}`}>
+              <span className="play-material__label">Material</span>
+              <span className="play-material__value">{material.label}</span>
+            </div>
           </div>
 
           <div className="board-plate">
@@ -445,15 +496,78 @@ export default function PlayEngine({ engine, onGameEnd }) {
             )}
           </div>
 
+          <div className="play-move-strip" aria-label="Move list">
+            <div className="play-move-strip__head">
+              <span className="micro">Moves</span>
+              <span className="play-move-strip__count">{history.length} plies</span>
+            </div>
+            <div className="play-move-strip__body">
+              {movePairs.length === 0 ? (
+                <span className="play-move-strip__empty">No moves yet.</span>
+              ) : (
+                movePairs.map((pair) => (
+                  <span className="play-move-pair" key={pair.n}>
+                    <span className="play-move-pair__n">{pair.n}.</span>
+                    <span className="play-move-pair__w">{pair.w}</span>
+                    {pair.b ? <span className="play-move-pair__b">{pair.b}</span> : null}
+                  </span>
+                ))
+              )}
+            </div>
+          </div>
+
+          <div className={`play-status-card${gameOver ? " is-over" : ""}${thinking ? " is-thinking" : ""}`} role="status" aria-live="polite">
+            <div className="play-status-card__main">
+              <span className={`status-dot${dotClass ? ` ${dotClass}` : ""}`} aria-hidden="true" />
+              <div className="play-status-card__copy">
+                <span className="play-status-card__label">{statusLabel}</span>
+                <span className="play-status-card__text">{statusText}</span>
+              </div>
+            </div>
+            <div className="play-status-card__actions">
+              {gameOver ? (
+                <>
+                  <button
+                    type="button"
+                    className="plaque plaque--sun play-cta-primary"
+                    onClick={() => {
+                      clearTimeout(autoReviewTimer.current);
+                      onGameEnd?.(gameOver.pgn, gameOver.meta);
+                    }}
+                  >
+                    Review game
+                  </button>
+                  <button
+                    type="button"
+                    className="plaque plaque--line plaque--sm play-cta-secondary"
+                    onClick={() => startGame(playerColor)}
+                    disabled={!engine}
+                  >
+                    New game
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  className="plaque plaque--sun play-cta-primary"
+                  onClick={() => startGame(playerColor)}
+                  disabled={!engine}
+                >
+                  New game
+                </button>
+              )}
+            </div>
+          </div>
+
           <p className="play-hint">
             Drag a piece or tap a square to move. Legal moves show as dots.
           </p>
         </div>
 
-        <aside className="rail">
-          <div>
+        <aside className="rail play-rail">
+          <div className="play-rail__head">
             <span className="eyebrow">Opponent</span>
-            <p className="rail-index">
+            <p className="rail-index play-rail__index">
               SF <small>19 · lite</small>
             </p>
           </div>
@@ -487,32 +601,25 @@ export default function PlayEngine({ engine, onGameEnd }) {
             <p className="rail-note">Changing side starts a new game.</p>
           </div>
 
-          <div className="field-group">
+          <div className="rail-block">
             <span className="micro">Difficulty</span>
-            <div className="difficulty-stepper">
-              <button type="button" className="plaque plaque--line plaque--sm" aria-label="Lower difficulty" onClick={() => {
-                const i = LEVELS.findIndex((l) => l.elo === difficulty);
-                setDifficulty(LEVELS[Math.max(0, i - 1)]?.elo ?? LEVELS[0].elo);
-              }}>◀</button>
-              <div className="difficulty-stepper__value">
-                <strong>{LEVELS.find((l) => l.elo === difficulty)?.label ?? "Custom"}</strong>
-                <span>Elo {difficulty}</span>
-              </div>
-              <button type="button" className="plaque plaque--line plaque--sm" aria-label="Higher difficulty" onClick={() => {
-                const i = LEVELS.findIndex((l) => l.elo === difficulty);
-                setDifficulty(LEVELS[Math.min(LEVELS.length - 1, i + 1)]?.elo ?? LEVELS[LEVELS.length - 1].elo);
-              }}>▶</button>
+            <div className="play-levels" role="radiogroup" aria-label="Difficulty">
+              {LEVELS.map((level) => (
+                <button
+                  key={level.elo}
+                  type="button"
+                  role="radio"
+                  aria-checked={difficulty === level.elo}
+                  className={`play-level-chip${difficulty === level.elo ? " is-active" : ""}`}
+                  onClick={() => setDifficulty(level.elo)}
+                >
+                  <span className="play-level-chip__label">{level.label}</span>
+                  <span className="play-level-chip__elo">{level.note}</span>
+                </button>
+              ))}
             </div>
-            <p className="rail-note">Step through levels one by one.</p>
+            <p className="rail-note">Applies to the next engine move.</p>
           </div>
-
-          <p className="status-line" role="status" aria-live="polite">
-            <span
-              className={`status-dot${dotClass ? ` ${dotClass}` : ""}`}
-              aria-hidden="true"
-            />
-            <span>{statusText}</span>
-          </p>
 
           <div className="rail-specs">
             <div className="spec">
@@ -531,21 +638,16 @@ export default function PlayEngine({ engine, onGameEnd }) {
               <span className="spec__v">Depth 10</span>
             </div>
             <div className="spec">
-              <span className="spec__k">Promotion</span>
-              <span className="spec__lead" aria-hidden="true" />
-              <span className="spec__v">Your choice</span>
-            </div>
-            <div className="spec">
               <span className="spec__k">Finish</span>
               <span className="spec__lead" aria-hidden="true" />
               <span className="spec__v">Auto-review</span>
             </div>
           </div>
 
-          <div className="rail-actions">
+          <div className="rail-actions play-rail-actions">
             <button
               type="button"
-              className="plaque plaque--sun"
+              className="plaque plaque--line plaque--sm play-secondary-action"
               onClick={() => startGame(playerColor)}
               disabled={!engine}
             >
@@ -554,7 +656,7 @@ export default function PlayEngine({ engine, onGameEnd }) {
             {gameOver && (
               <button
                 type="button"
-                className="plaque plaque--line"
+                className="plaque plaque--line plaque--sm play-secondary-action"
                 onClick={() => {
                   clearTimeout(autoReviewTimer.current);
                   onGameEnd?.(gameOver.pgn, gameOver.meta);

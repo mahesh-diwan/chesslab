@@ -167,6 +167,7 @@ function MistakeDeck({ onGoReview }) {
   const [answered, setAnswered] = useState(false);
   const [attemptSquare, setAttemptSquare] = useState(null); // { from, to }
   const [solutionSquare, setSolutionSquare] = useState(null); // { from, to }
+  const [sessionStreak, setSessionStreak] = useState(0);
   const seenPersistedRef = useRef(new Set());
 
   async function refresh(loadDay = true) {
@@ -316,6 +317,7 @@ function MistakeDeck({ onGoReview }) {
       const bestTo = hasBest ? String(card.bestMove).slice(2, 4) : targetSquare;
       setSolutionSquare({ from: bestFrom, to: bestTo });
       const result = hadWrong ? "missed" : "solved";
+      setSessionStreak((s) => (hadWrong ? 0 : s + 1));
       setFeedback({
         kind: hadWrong ? "near" : "good",
         text: hadWrong
@@ -341,6 +343,7 @@ function MistakeDeck({ onGoReview }) {
         to: String(card.bestMove).slice(2, 4),
       });
     }
+    setSessionStreak(0);
     setFeedback({
       kind: "bad",
       text: bestSan ? `Answer: ${bestSan}. Marked for review.` : "Answer unavailable. Marked for review.",
@@ -391,6 +394,14 @@ function MistakeDeck({ onGoReview }) {
   const whyText = card
     ? explainReason(card.reason, { classification: card.classification, san: card.playedSan })
     : "";
+  const status = !card
+    ? "Solving"
+    : answered
+      ? feedback?.kind === "good" || (feedback?.kind === "near" && solvedFen)
+        ? "Correct"
+        : "Wrong"
+      : "Solving";
+  const newTodayCount = Math.min(dayStat.ids?.length ?? 0, NEW_CARDS_PER_DAY);
   if (loading) {
     return <p className="rail-note">Loading mistake deck…</p>;
   }
@@ -434,14 +445,14 @@ function MistakeDeck({ onGoReview }) {
   }
 
   return (
-    <div className="trainer-grid">
-      <div className="work-col">
-        <div className="board-meta">
-          <span className="micro">
-            {practiceAhead ? "Practice ahead" : "Today"} · {pad(safeIndex + 1)} / {pad(queue.length)}
+    <div className="trainer-grid puzzle-layout">
+      <div className="work-col puzzle-work-col">
+        <div className="board-meta puzzle-board-meta">
+          <span className="micro puzzle-board-meta__left">
+            {practiceAhead ? "Practice ahead" : "Today"} · {pad(safeIndex + 1)}/{pad(queue.length)}
           </span>
-          <span className="board-meta__readout">
-            {solvedFen || answered ? "Answered" : `${side === "w" ? "White" : "Black"} to move`}
+          <span className={`puzzle-status puzzle-status--${status.toLowerCase()}`} role="status" aria-live="polite">
+            {status}
           </span>
         </div>
 
@@ -454,91 +465,111 @@ function MistakeDeck({ onGoReview }) {
             {boardOptions ? <Chessboard options={boardOptions} /> : null}
           </div>
         </div>
+
+        <div className="puzzle-key-stats" aria-label="Puzzle stats">
+          <div className="puzzle-key-stat">
+            <span className="puzzle-key-stat__k">Due</span>
+            <span className="puzzle-key-stat__v">{dueCount}</span>
+          </div>
+          <div className="puzzle-key-stat">
+            <span className="puzzle-key-stat__k">New</span>
+            <span className="puzzle-key-stat__v">{newTodayCount}/{NEW_CARDS_PER_DAY}</span>
+          </div>
+          <div className="puzzle-key-stat">
+            <span className="puzzle-key-stat__k">Streak</span>
+            <span className="puzzle-key-stat__v">{sessionStreak}</span>
+          </div>
+        </div>
       </div>
 
-      <aside className="rail">
-        <div>
+      <aside className="rail puzzle-rail">
+        <div className="puzzle-rail__head">
           <span className="eyebrow">{practiceAhead ? "Practice ahead" : "Today’s deck"}</span>
-          <p className="rail-index">
-            {pad(safeIndex + 1)} <small>/ {pad(queue.length)}</small>
+          <p className="rail-prompt puzzle-rail__prompt">
+            Find the best move for {side === "w" ? "White" : "Black"}.
           </p>
         </div>
 
-        <p className="rail-prompt">
-          Find the best move for {side === "w" ? "White" : "Black"}.
-        </p>
+        <div className="puzzle-action-card">
+          <div className="puzzle-feedback-slot" aria-live="polite">
+            {feedback ? (
+              <p className={`feedback is-${feedback.kind}`} role="status">
+                {feedback.text}
+              </p>
+            ) : (
+              <p className="rail-note puzzle-feedback-slot__hint">
+                Drag a piece on the board. The move you played back then is not the answer.
+              </p>
+            )}
+            {answered ? (
+              <p className="rail-note puzzle-why">
+                <span className="puzzle-why__label">Why:</span> {whyText}
+              </p>
+            ) : null}
+            {notice ? <p className="feedback is-bad" role="status">{notice}</p> : null}
+          </div>
 
-        <div className="puzzle-feedback-slot" aria-live="polite">
-          {feedback ? (
-            <p className={`feedback is-${feedback.kind}`} role="status">
-              {feedback.text}
-            </p>
-          ) : (
-            <p className="rail-note puzzle-feedback-slot__hint">
-              Drag a piece on the board. The move you played back then is not the answer.
-            </p>
-          )}
-          {answered ? (
-            <p className="rail-note puzzle-why">
-              <span className="puzzle-why__label">Why:</span> {whyText}
-            </p>
-          ) : null}
-          {notice ? <p className="feedback is-bad" role="status">{notice}</p> : null}
-        </div>
-
-        <div className="rail-specs">
-          <div className="spec">
-            <span className="spec__k">Source move</span>
-            <span className="spec__lead" aria-hidden="true" />
-            <span className="spec__v">
-              {card?.playedSan ?? "—"} · {card ? String(card.moveNumber).padStart(2, "0") : "—"}
-            </span>
-          </div>
-          <div className="spec">
-            <span className="spec__k">Verdict</span>
-            <span className="spec__lead" aria-hidden="true" />
-            <span className="verdict" style={{ "--verdict": verdictColor }}>
-              {card ? <MoveBadge classification={card.classification} size="sm" showLabel /> : "—"}
-            </span>
-          </div>
-          <div className="spec">
-            <span className="spec__k">Best move</span>
-            <span className="spec__lead" aria-hidden="true" />
-            <span className="spec__v">{solvedFen || answered ? (bestSan ?? "—") : "hidden"}</span>
-          </div>
-          <div className="spec">
-            <span className="spec__k">Queue</span>
-            <span className="spec__lead" aria-hidden="true" />
-            <span className="spec__v">Due {dueCount} · Total {activeCards.length}</span>
-          </div>
-          <div className="spec">
-            <span className="spec__k">Next due</span>
-            <span className="spec__lead" aria-hidden="true" />
-            <span className="spec__v">{nextDueAt ? localDayLabel(nextDueAt) : "none"}</span>
-          </div>
-          <div className="spec">
-            <span className="spec__k">New today</span>
-            <span className="spec__lead" aria-hidden="true" />
-            <span className="spec__v">{Math.min(dayStat.ids?.length ?? 0, NEW_CARDS_PER_DAY)}/{NEW_CARDS_PER_DAY}</span>
+          <div className="puzzle-primary-action">
+            {answered ? (
+              <button type="button" className="plaque plaque--sun puzzle-primary-btn" onClick={goNext}>
+                {safeIndex === queue.length - 1 ? "Start over" : "Next puzzle"}
+              </button>
+            ) : (
+              <button type="button" className="plaque plaque--sun puzzle-primary-btn" onClick={handleReveal}>
+                Show answer
+              </button>
+            )}
           </div>
         </div>
 
-        <div className="rail-actions">
-          {!answered ? (
-            <button type="button" className="plaque plaque--line" onClick={handleReveal}>
-              Show answer
-            </button>
-          ) : null}
-          <button type="button" className="plaque plaque--sun" onClick={goNext}>
-            {safeIndex === queue.length - 1 ? "Start over" : "Next card"}
-          </button>
-          <button type="button" className="plaque plaque--line" onClick={handleDelete}>
+        <details className="puzzle-details">
+          <summary className="puzzle-details__summary">Details</summary>
+          <div className="rail-specs puzzle-details__specs">
+            <div className="spec">
+              <span className="spec__k">Source move</span>
+              <span className="spec__lead" aria-hidden="true" />
+              <span className="spec__v">
+                {card?.playedSan ?? "—"} · {card ? String(card.moveNumber).padStart(2, "0") : "—"}
+              </span>
+            </div>
+            <div className="spec">
+              <span className="spec__k">Verdict</span>
+              <span className="spec__lead" aria-hidden="true" />
+              <span className="verdict" style={{ "--verdict": verdictColor }}>
+                {card ? <MoveBadge classification={card.classification} size="sm" showLabel /> : "—"}
+              </span>
+            </div>
+            <div className="spec">
+              <span className="spec__k">Best move</span>
+              <span className="spec__lead" aria-hidden="true" />
+              <span className="spec__v">{solvedFen || answered ? (bestSan ?? "—") : "hidden"}</span>
+            </div>
+            <div className="spec">
+              <span className="spec__k">Queue</span>
+              <span className="spec__lead" aria-hidden="true" />
+              <span className="spec__v">Due {dueCount} · Total {activeCards.length}</span>
+            </div>
+            <div className="spec">
+              <span className="spec__k">Next due</span>
+              <span className="spec__lead" aria-hidden="true" />
+              <span className="spec__v">{nextDueAt ? localDayLabel(nextDueAt) : "none"}</span>
+            </div>
+            <div className="spec">
+              <span className="spec__k">New today</span>
+              <span className="spec__lead" aria-hidden="true" />
+              <span className="spec__v">{newTodayCount}/{NEW_CARDS_PER_DAY}</span>
+            </div>
+          </div>
+        </details>
+
+        <div className="rail-actions puzzle-secondary-actions">
+          <button type="button" className="plaque plaque--line plaque--sm puzzle-secondary-btn" onClick={handleDelete}>
             Remove card
           </button>
           {practiceAhead ? (
             <button
               type="button"
-              className="plaque plaque--line"
+              className="plaque plaque--line plaque--sm puzzle-secondary-btn"
               onClick={() => { setPracticeAhead(false); setQueueIndex(0); resetCardState(); }}
             >
               Back to today
@@ -546,7 +577,7 @@ function MistakeDeck({ onGoReview }) {
           ) : (
             <button
               type="button"
-              className="plaque plaque--line"
+              className="plaque plaque--line plaque--sm puzzle-secondary-btn"
               onClick={() => { setPracticeAhead(true); setQueueIndex(0); resetCardState(); }}
             >
               Practice ahead
@@ -573,6 +604,8 @@ function SpotBlunder({ engine, onGoReview }) {
   const [punishFen, setPunishFen] = useState(null);
   const [punishSolved, setPunishSolved] = useState(false);
   const [punishAttempt, setPunishAttempt] = useState(null); // { from, to }
+  const [sessionStreak, setSessionStreak] = useState(0);
+  const [sessionCorrect, setSessionCorrect] = useState(0);
 
   useEffect(() => {
     let alive = true;
@@ -625,6 +658,8 @@ function SpotBlunder({ engine, onGoReview }) {
     const evalResult = evaluateBlunderAnswer(item, choice);
     setAnswer(choice);
     setResult(evalResult);
+    setSessionStreak((s) => (evalResult.correct ? s + 1 : 0));
+    if (evalResult.correct) setSessionCorrect((n) => n + 1);
     if (!recorded) {
       setRecorded(true);
       try {
@@ -762,6 +797,8 @@ function SpotBlunder({ engine, onGoReview }) {
 
   const canOfferPunish = item?.kind === "blunder" && answer != null && !punishStage;
   const verdictColor = item ? CLASS_COLORS[item.classification] ?? "var(--ink-muted)" : "var(--ink-muted)";
+  const status = !answer ? "Solving" : result?.correct ? "Correct" : "Wrong";
+  const showNext = answer && (!punishStage || punishSolved || (punishStage && !punishTarget && !punishLoading));
   if (loading) {
     return <p className="rail-note">Loading blunder drills…</p>;
   }
@@ -782,16 +819,14 @@ function SpotBlunder({ engine, onGoReview }) {
   }
 
   return (
-    <div className="trainer-grid">
-      <div className="work-col">
-        <div className="board-meta">
-          <span className="micro">
-            Drill {pad(safeIndex + 1)} / {pad(items.length)}
+    <div className="trainer-grid puzzle-layout">
+      <div className="work-col puzzle-work-col">
+        <div className="board-meta puzzle-board-meta">
+          <span className="micro puzzle-board-meta__left">
+            Drill {pad(safeIndex + 1)}/{pad(items.length)}
           </span>
-          <span className="board-meta__readout">
-            {punishStage
-              ? (punishSolved ? "Punish found" : `${sideToMove === "w" ? "White" : "Black"} to punish`)
-              : "Was this move safe?"}
+          <span className={`puzzle-status puzzle-status--${status.toLowerCase()}`} role="status" aria-live="polite">
+            {status}
           </span>
         </div>
 
@@ -804,106 +839,127 @@ function SpotBlunder({ engine, onGoReview }) {
             {boardOptions ? <Chessboard options={boardOptions} /> : null}
           </div>
         </div>
+
+        <div className="puzzle-key-stats" aria-label="Drill stats">
+          <div className="puzzle-key-stat">
+            <span className="puzzle-key-stat__k">Drill</span>
+            <span className="puzzle-key-stat__v">{safeIndex + 1}/{items.length}</span>
+          </div>
+          <div className="puzzle-key-stat">
+            <span className="puzzle-key-stat__k">Correct</span>
+            <span className="puzzle-key-stat__v">{sessionCorrect}</span>
+          </div>
+          <div className="puzzle-key-stat">
+            <span className="puzzle-key-stat__k">Streak</span>
+            <span className="puzzle-key-stat__v">{sessionStreak}</span>
+          </div>
+        </div>
       </div>
 
-      <aside className="rail">
-        <div>
+      <aside className="rail puzzle-rail">
+        <div className="puzzle-rail__head">
           <span className="eyebrow">Spot the blunder</span>
-          <p className="rail-index">
-            {pad(safeIndex + 1)} <small>/ {pad(items.length)}</small>
+          <p className="rail-prompt puzzle-rail__prompt">
+            {punishStage
+              ? "Find the punish. Drag the move that makes the blunder hurt."
+              : "Was this move safe?"}
           </p>
         </div>
 
-        <p className="rail-prompt">
-          {punishStage
-            ? "Find the punish. Drag the move that makes the blunder hurt."
-            : "Was this move safe?"}
-        </p>
+        <div className="puzzle-action-card">
+          <div className="puzzle-feedback-slot" aria-live="polite">
+            {!punishStage && !result ? (
+              <p className="rail-note puzzle-feedback-slot__hint">
+                Position shown after the played move. Judge the move, then answer.
+              </p>
+            ) : null}
 
-        <div className="puzzle-feedback-slot" aria-live="polite">
-          {!punishStage && !result ? (
-            <p className="rail-note puzzle-feedback-slot__hint">
-              Position shown after the played move. Judge the move, then answer.
-            </p>
-          ) : null}
+            {result && !punishStage ? (
+              <p className={`feedback is-${result.correct ? "good" : "bad"}`} role="status">
+                {result.text}
+              </p>
+            ) : null}
 
-          {result && !punishStage ? (
-            <p className={`feedback is-${result.correct ? "good" : "bad"}`} role="status">
-              {result.text}
-            </p>
-          ) : null}
+            {result && !punishStage && item?.kind === "blunder" ? (
+              <p className="rail-note puzzle-why">
+                <span className="puzzle-why__label">Why:</span>{" "}
+                {explainReason(item?.reason, { classification: item?.classification, san: item?.playedSan })}
+              </p>
+            ) : null}
 
-          {result && !punishStage && item?.kind === "blunder" ? (
-            <p className="rail-note puzzle-why">
-              <span className="puzzle-why__label">Why:</span>{" "}
-              {explainReason(item?.reason, { classification: item?.classification, san: item?.playedSan })}
-            </p>
-          ) : null}
-
-          {punishLoading ? <p className="rail-note" role="status">Finding punish line…</p> : null}
-          {punishFeedback ? (
-            <p className={`feedback is-${punishFeedback.kind}`} role="status">
-              {punishFeedback.text}
-            </p>
-          ) : null}
-          {notice ? <p className="feedback is-bad" role="status">{notice}</p> : null}
-        </div>
-
-        <div className="rail-specs">
-          <div className="spec">
-            <span className="spec__k">Played move</span>
-            <span className="spec__lead" aria-hidden="true" />
-            <span className="spec__v">{item?.playedSan || "—"}</span>
+            {punishLoading ? <p className="rail-note" role="status">Finding punish line…</p> : null}
+            {punishFeedback ? (
+              <p className={`feedback is-${punishFeedback.kind}`} role="status">
+                {punishFeedback.text}
+              </p>
+            ) : null}
+            {notice ? <p className="feedback is-bad" role="status">{notice}</p> : null}
           </div>
-          <div className="spec">
-            <span className="spec__k">Verdict</span>
-            <span className="spec__lead" aria-hidden="true" />
-            <span className="verdict" style={{ "--verdict": verdictColor }}>
-              {answer ? <MoveBadge classification={item?.classification} size="sm" showLabel /> : "hidden"}
-            </span>
-          </div>
-          <div className="spec">
-            <span className="spec__k">Answer</span>
-            <span className="spec__lead" aria-hidden="true" />
-            <span className="spec__v">{answer ? (answer === "blunder" ? "Blunder" : "Safe") : "—"}</span>
-          </div>
-          <div className="spec">
-            <span className="spec__k">Best move</span>
-            <span className="spec__lead" aria-hidden="true" />
-            <span className="spec__v">{answer && item?.kind === "blunder" ? (item?.bestSan ?? "—") : "—"}</span>
-          </div>
-        </div>
 
-        <div className="rail-actions">
-          {!answer ? (
-            <>
-              <button type="button" className="plaque plaque--line" onClick={() => handleAnswer("safe")}>
-                Safe
+          <div className="puzzle-primary-action">
+            {!answer ? (
+              <>
+                <button type="button" className="plaque plaque--sun puzzle-primary-btn" onClick={() => handleAnswer("blunder")}>
+                  Blunder
+                </button>
+                <button type="button" className="plaque plaque--line puzzle-secondary-btn" onClick={() => handleAnswer("safe")}>
+                  Safe
+                </button>
+              </>
+            ) : null}
+
+            {canOfferPunish ? (
+              <>
+                <button type="button" className="plaque plaque--sun puzzle-primary-btn" onClick={startPunish}>
+                  Find the punish
+                </button>
+                <button type="button" className="plaque plaque--line puzzle-secondary-btn" onClick={goNext}>
+                  Next
+                </button>
+              </>
+            ) : null}
+
+            {punishStage && !punishSolved ? (
+              <button type="button" className="plaque plaque--sun puzzle-primary-btn" onClick={goNext}>
+                Skip
               </button>
-              <button type="button" className="plaque plaque--sun" onClick={() => handleAnswer("blunder")}>
-                Blunder
+            ) : null}
+
+            {showNext && !canOfferPunish ? (
+              <button type="button" className="plaque plaque--sun puzzle-primary-btn" onClick={goNext}>
+                {safeIndex === items.length - 1 ? "Start over" : "Next"}
               </button>
-            </>
-          ) : null}
-
-          {canOfferPunish ? (
-            <button type="button" className="plaque plaque--sun" onClick={startPunish}>
-              Find the punish
-            </button>
-          ) : null}
-
-          {punishStage && !punishSolved ? (
-            <button type="button" className="plaque plaque--line" onClick={goNext}>
-              Skip
-            </button>
-          ) : null}
-
-          {answer && (!punishStage || punishSolved || (punishStage && !punishTarget && !punishLoading)) ? (
-            <button type="button" className="plaque plaque--sun" onClick={goNext}>
-              {safeIndex === items.length - 1 ? "Start over" : "Next"}
-            </button>
-          ) : null}
+            ) : null}
+          </div>
         </div>
+
+        <details className="puzzle-details">
+          <summary className="puzzle-details__summary">Details</summary>
+          <div className="rail-specs puzzle-details__specs">
+            <div className="spec">
+              <span className="spec__k">Played move</span>
+              <span className="spec__lead" aria-hidden="true" />
+              <span className="spec__v">{item?.playedSan || "—"}</span>
+            </div>
+            <div className="spec">
+              <span className="spec__k">Verdict</span>
+              <span className="spec__lead" aria-hidden="true" />
+              <span className="verdict" style={{ "--verdict": verdictColor }}>
+                {answer ? <MoveBadge classification={item?.classification} size="sm" showLabel /> : "hidden"}
+              </span>
+            </div>
+            <div className="spec">
+              <span className="spec__k">Answer</span>
+              <span className="spec__lead" aria-hidden="true" />
+              <span className="spec__v">{answer ? (answer === "blunder" ? "Blunder" : "Safe") : "—"}</span>
+            </div>
+            <div className="spec">
+              <span className="spec__k">Best move</span>
+              <span className="spec__lead" aria-hidden="true" />
+              <span className="spec__v">{answer && item?.kind === "blunder" ? (item?.bestSan ?? "—") : "—"}</span>
+            </div>
+          </div>
+        </details>
       </aside>
     </div>
   );

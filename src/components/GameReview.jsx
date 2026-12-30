@@ -1104,6 +1104,13 @@ export default function GameReview({
     ? CLASS_COLORS[activeMove.classification] ?? "var(--ink-muted)"
     : "var(--ink-faint)";
   const runDepth = lastRun?.depth ?? depth;
+  const primaryAction = canRetry
+    ? { key: "retry", label: "Retry this move", onClick: startRetry, disabled: false }
+    : mistakePlies.length > 0
+      ? { key: "next-mistake", label: `Next mistake${mistakePlies.length ? ` (${mistakePlies.length})` : ""}`, onClick: () => jumpMistake(1), disabled: false }
+      : analysedPgn
+        ? { key: "analyze", label: "Re-analyse", onClick: () => handleAnalyze(analysedPgn), disabled: busy || !engine }
+        : { key: "analyze", label: "Analyse sample", onClick: () => handleAnalyze(SAMPLE_PGN), disabled: busy || !engine };
 
   return (
     <>
@@ -1174,23 +1181,22 @@ export default function GameReview({
             />
           </div>
 
-          <label className="load-pgn load-pgn--rating">
-            <span className="micro">Your rating (optional, anchors estimate)</span>
-            <input
-              className="field field--rating"
-              type="number"
-              min="100"
-              max="3500"
-              inputMode="numeric"
-              value={playerRating}
-              onChange={(e) => setPlayerRating(e.target.value)}
-              placeholder="e.g. 1200"
-              aria-label="Player rating"
-            />
-          </label>
-
-          <details className="load-pgn">
-            <summary className="micro">Paste PGN</summary>
+          <details className="load-pgn load-secondary">
+            <summary className="micro">Paste PGN / options</summary>
+            <label className="load-pgn load-pgn--rating load-secondary__field">
+              <span className="micro">Your rating (optional, anchors estimate)</span>
+              <input
+                className="field field--rating"
+                type="number"
+                min="100"
+                max="3500"
+                inputMode="numeric"
+                value={playerRating}
+                onChange={(e) => setPlayerRating(e.target.value)}
+                placeholder="e.g. 1200"
+                aria-label="Player rating"
+              />
+            </label>
             <textarea
               className="field field--area"
               rows={3}
@@ -1300,43 +1306,42 @@ export default function GameReview({
             </button>
           )}
 
-          <div className="load-sub load-sub--spaced">
-            <span className="micro">Saved games</span>
-            <span className="panel-head__meta">{archive.length}</span>
-          </div>
-          {storageNotice && <p className="note" role="status">{storageNotice}</p>}
-          {archive.length === 0 ? (
-            <p className="load-hint">Analysed games appear here.</p>
-          ) : (
-            <ul className="game-list" aria-label="Saved games">
-              {archive.slice(0, 8).map((g) => (
-                <li key={g.id} className="archive-row">
-                  <button
-                    type="button"
-                    className={`game-row${lastArchiveId === g.id ? " is-active" : ""}`}
-                    onClick={() => openArchiveRecord(g)}
-                    disabled={analyzing}
-                  >
-                    <span className="game-row__players">
-                      {g.meta?.white ?? "White"} vs {g.meta?.black ?? "Black"}
-                    </span>
-                    <span className="game-row__meta">
-                      {g.meta?.result ?? "*"} · {g.opening || "Opening"} · {modeLabel(g.mode)} · {formatDate(g.playedAt ?? g.createdAt)}
-                    </span>
-                  </button>
-                  <button
-                    type="button"
-                    className="plaque plaque--line plaque--sm"
-                    aria-label={`Delete ${g.meta?.white ?? "White"} vs ${g.meta?.black ?? "Black"}`}
-                    onClick={(e) => { e.stopPropagation(); handleDeleteArchive(g.id); }}
-                    disabled={analyzing}
-                  >
-                    Delete
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
+          <details className="load-secondary load-secondary--archive">
+            <summary className="micro">Saved games <span className="panel-head__meta">{archive.length}</span></summary>
+            {storageNotice && <p className="note" role="status">{storageNotice}</p>}
+            {archive.length === 0 ? (
+              <p className="load-hint">Analysed games appear here.</p>
+            ) : (
+              <ul className="game-list" aria-label="Saved games">
+                {archive.slice(0, 8).map((g) => (
+                  <li key={g.id} className="archive-row">
+                    <button
+                      type="button"
+                      className={`game-row${lastArchiveId === g.id ? " is-active" : ""}`}
+                      onClick={() => openArchiveRecord(g)}
+                      disabled={analyzing}
+                    >
+                      <span className="game-row__players">
+                        {g.meta?.white ?? "White"} vs {g.meta?.black ?? "Black"}
+                      </span>
+                      <span className="game-row__meta">
+                        {g.meta?.result ?? "*"} · {g.opening || "Opening"} · {modeLabel(g.mode)} · {formatDate(g.playedAt ?? g.createdAt)}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      className="plaque plaque--line plaque--sm"
+                      aria-label={`Delete ${g.meta?.white ?? "White"} vs ${g.meta?.black ?? "Black"}`}
+                      onClick={(e) => { e.stopPropagation(); handleDeleteArchive(g.id); }}
+                      disabled={analyzing}
+                    >
+                      Delete
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </details>
         </aside>
 
         {/* Middle: board */}
@@ -1621,7 +1626,7 @@ export default function GameReview({
                           : "—"}
                       </span>
                     </div>
-                    <div className="summary-row__stats">
+                    <div className="summary-row__stats summary-row__stats--primary">
                       <span>ACPL {typeof m?.acpl === "number" ? m.acpl.toFixed(1) : "—"}</span>
                       <span>{(() => {
                         const pr = Number(playerRating);
@@ -1629,20 +1634,25 @@ export default function GameReview({
                         const val = anchored ? estimateRating(m.accuracy, m.acpl, pr) : m?.estRating;
                         return `${anchored ? "Anchored est." : "Est. rating"} ${val ?? "—"}`;
                       })()}</span>
-                      <span title="Opening / Middlegame / Endgame accuracy">O/M/E {phaseTxt}</span>
                     </div>
-                    <div className="summary-row__tally">
-                      {tallies?.[side]?.length ? (
-                        tallies[side].map(({ cls, count }) => (
-                          <span className="tally" key={cls} title={cls}>
-                            <MoveBadge classification={cls} size="sm" />
-                            <span className="tally__count">{count}</span>
-                          </span>
-                        ))
-                      ) : (
-                        <span className="summary-row__none">No moves</span>
-                      )}
-                    </div>
+                    <details className="summary-row__tally-details">
+                      <summary className="micro">More stats</summary>
+                      <div className="summary-row__stats summary-row__stats--extra">
+                        <span title="Opening / Middlegame / Endgame accuracy">O/M/E {phaseTxt}</span>
+                      </div>
+                      <div className="summary-row__tally">
+                        {tallies?.[side]?.length ? (
+                          tallies[side].map(({ cls, count }) => (
+                            <span className="tally" key={cls} title={cls}>
+                              <MoveBadge classification={cls} size="sm" />
+                              <span className="tally__count">{count}</span>
+                            </span>
+                          ))
+                        ) : (
+                          <span className="summary-row__none">No moves</span>
+                        )}
+                      </div>
+                    </details>
                   </div>
                 </div>
               );
@@ -1691,19 +1701,21 @@ export default function GameReview({
                       </p>
                     </div>
                   </div>
-                  <p className="move-card__note">{reasonText}</p>
+
+                  <p className="move-card__note move-card__why">{reasonText}</p>
+
                   <div className="move-compare" aria-label="Played versus best move">
                     <div className="move-compare__row">
                       <span className="move-compare__k">Played</span>
                       <span className="move-compare__v">{activeMove.san}</span>
                       {playedIsBest && <span className="move-compare__tag is-good">best</span>}
                     </div>
-                    {!playedIsBest && bestSan && (
-                      <div className="move-compare__row">
-                        <span className="move-compare__k">Best</span>
-                        <span className="move-compare__v">{bestSan}{activeMove.bestMove && activeMove.bestMove !== "(none)" ? "" : ""}</span>
-                      </div>
-                    )}
+                    <div className="move-compare__row">
+                      <span className="move-compare__k">Best</span>
+                      <span className="move-compare__v">
+                        {retry && !retry.solved ? "find it" : (bestSan ?? activeMove.bestMove ?? "—")}
+                      </span>
+                    </div>
                     {!playedIsBest && activeMove.secondMove && activeMove.secondMove !== activeMove.bestMove && (
                       <div className="move-compare__row move-compare__row--muted">
                         <span className="move-compare__k">Alt</span>
@@ -1711,6 +1723,7 @@ export default function GameReview({
                       </div>
                     )}
                   </div>
+
                   {settings.showMotifNotes && activeMotifs?.chips?.length > 0 && (
                     <div className="move-card__motifs">
                       {activeMotifs.chips.map((chip) => (
@@ -1721,49 +1734,51 @@ export default function GameReview({
                   {settings.showMotifNotes && activeMotifs?.sentence && activeMotifs.sentence !== "Quiet improvement." && (
                     <p className="move-card__note">{activeMotifs.sentence}</p>
                   )}
-                  <div className="specs move-card__specs">
-                    <div className="spec">
-                      <span className="spec__k">Played</span>
-                      <span className="spec__lead" aria-hidden="true" />
-                      <span className="spec__v">{activeMove.san}</span>
-                    </div>
-                    <div className="spec">
-                      <span className="spec__k">Best</span>
-                      <span className="spec__lead" aria-hidden="true" />
-                      <span className="spec__v">
-                        {retry && !retry.solved
-                          ? "find it"
-                          : bestSan ?? activeMove.bestMove ?? "—"}
-                      </span>
-                    </div>
-                    <div className="spec">
-                      <span className="spec__k">Eval after</span>
-                      <span className="spec__lead" aria-hidden="true" />
-                      <span className="spec__v">
-                        {formatEval(activeMove.evalAfter)}
-                      </span>
-                    </div>
-                    {typeof (activeMove.expectedLoss ?? activeMove.classificationLoss) === "number" && (
+
+                  <div className="move-card__kpis" aria-label="Move KPIs">
+                    <div className="specs move-card__specs move-card__specs--primary">
                       <div className="spec">
-                        <span className="spec__k">EP loss</span>
+                        <span className="spec__k">Eval after</span>
                         <span className="spec__lead" aria-hidden="true" />
-                        <span className="spec__v">{Number(activeMove.expectedLoss ?? activeMove.classificationLoss).toFixed(1)}</span>
+                        <span className="spec__v">{formatEval(activeMove.evalAfter)}</span>
                       </div>
-                    )}
-                    {typeof activeMove.accuracy === "number" && (
-                      <div className="spec">
-                        <span className="spec__k">Accuracy</span>
-                        <span className="spec__lead" aria-hidden="true" />
-                        <span className="spec__v">{activeMove.accuracy.toFixed(1)}%</span>
+                      {typeof (activeMove.expectedLoss ?? activeMove.classificationLoss) === "number" && (
+                        <div className="spec">
+                          <span className="spec__k">EP loss</span>
+                          <span className="spec__lead" aria-hidden="true" />
+                          <span className="spec__v">{Number(activeMove.expectedLoss ?? activeMove.classificationLoss).toFixed(1)}</span>
+                        </div>
+                      )}
+                      {typeof activeMove.accuracy === "number" && (
+                        <div className="spec">
+                          <span className="spec__k">Accuracy</span>
+                          <span className="spec__lead" aria-hidden="true" />
+                          <span className="spec__v">{activeMove.accuracy.toFixed(1)}%</span>
+                        </div>
+                      )}
+                    </div>
+                    <details className="move-card__kpis-more">
+                      <summary className="micro move-card__kpis-toggle">More details</summary>
+                      <div className="specs move-card__specs move-card__specs--secondary">
+                        <div className="spec">
+                          <span className="spec__k">Played</span>
+                          <span className="spec__lead" aria-hidden="true" />
+                          <span className="spec__v">{activeMove.san}</span>
+                        </div>
+                        <div className="spec">
+                          <span className="spec__k">Best</span>
+                          <span className="spec__lead" aria-hidden="true" />
+                          <span className="spec__v">{bestSan ?? activeMove.bestMove ?? "—"}</span>
+                        </div>
+                        {(activeMove.reason || activeMove.classification) && (
+                          <div className="spec">
+                            <span className="spec__k">Reason</span>
+                            <span className="spec__lead" aria-hidden="true" />
+                            <span className="spec__v">{activeMove.reason || activeMove.classification}</span>
+                          </div>
+                        )}
                       </div>
-                    )}
-                    {(activeMove.reason || activeMove.classification) && (
-                      <div className="spec">
-                        <span className="spec__k">Reason</span>
-                        <span className="spec__lead" aria-hidden="true" />
-                        <span className="spec__v">{activeMove.reason || activeMove.classification}</span>
-                      </div>
-                    )}
+                    </details>
                   </div>
 
                   {retry ? (
@@ -1778,25 +1793,35 @@ export default function GameReview({
                       </p>
                       <button
                         type="button"
-                        className="plaque plaque--line plaque--sm"
+                        className="plaque plaque--sun plaque--sm move-card__primary"
                         onClick={() => setRetry(null)}
                       >
                         {retry.solved ? "Back to review" : "Cancel retry"}
                       </button>
                     </div>
                   ) : (
-                    canRetry && (
-                      <div className="move-card__actions">
+                    <div className="move-card__actions">
+                      <button
+                        type="button"
+                        className="plaque plaque--sun plaque--sm move-card__primary"
+                        onClick={primaryAction.onClick}
+                        disabled={primaryAction.disabled}
+                      >
+                        {primaryAction.label}
+                      </button>
+                      {primaryAction.key !== "next-mistake" && mistakePlies.length > 0 && (
                         <button
                           type="button"
-                          className="plaque plaque--line plaque--sm"
-                          onClick={startRetry}
+                          className="plaque plaque--line plaque--sm move-card__secondary"
+                          onClick={() => jumpMistake(1)}
                         >
-                          Try this move again
+                          Next mistake
                         </button>
-                      </div>
-                    )
+                      )}
+                      {primaryAction.key === "retry" && null}
+                    </div>
                   )}
+
                   {activeMove && !retry && !playedIsBest && bestSan && (
                     <p className="move-card__hint">
                       Arrow shows the engine pick: {bestSan}
@@ -1813,6 +1838,16 @@ export default function GameReview({
                     Step through the game from the first move. Click any move on
                     the list or use the arrow keys. Press ? for shortcuts.
                   </p>
+                  <div className="move-card__actions">
+                    <button
+                      type="button"
+                      className="plaque plaque--sun plaque--sm move-card__primary"
+                      onClick={primaryAction.onClick}
+                      disabled={primaryAction.disabled}
+                    >
+                      {primaryAction.label}
+                    </button>
+                  </div>
                 </>
               )}
             </div>
@@ -1852,32 +1887,34 @@ export default function GameReview({
               </div>
             )}
 
-            <div className="panel-head panel-head--moves">
-              <span className="micro">Moves</span>
-              <span className="panel-head__meta">{pairs.length} moves</span>
-            </div>
+            <details className="move-list-disclosure">
+              <summary className="panel-head panel-head--moves move-list-disclosure__summary">
+                <span className="micro">Moves</span>
+                <span className="panel-head__meta">{pairs.length} moves</span>
+              </summary>
 
-            <div className="move-pairs" ref={listRef}>
-              {pairs.map((pair) => (
-                <div className="move-pair" key={pair.num}>
-                  <span className="move-pair__num">{pair.num}.</span>
-                  <MoveCell
-                    move={pair.white}
-                    isActive={pair.white.ply === safePly}
-                    cellRef={pair.white.ply === safePly ? activeCellRef : null}
-                    onSelect={() => goTo(pair.white.ply)}
-                  />
-                  <MoveCell
-                    move={pair.black}
-                    isActive={pair.black?.ply === safePly}
-                    cellRef={
-                      pair.black?.ply === safePly ? activeCellRef : null
-                    }
-                    onSelect={() => pair.black && goTo(pair.black.ply)}
-                  />
-                </div>
-              ))}
-            </div>
+              <div className="move-pairs" ref={listRef}>
+                {pairs.map((pair) => (
+                  <div className="move-pair" key={pair.num}>
+                    <span className="move-pair__num">{pair.num}.</span>
+                    <MoveCell
+                      move={pair.white}
+                      isActive={pair.white.ply === safePly}
+                      cellRef={pair.white.ply === safePly ? activeCellRef : null}
+                      onSelect={() => goTo(pair.white.ply)}
+                    />
+                    <MoveCell
+                      move={pair.black}
+                      isActive={pair.black?.ply === safePly}
+                      cellRef={
+                        pair.black?.ply === safePly ? activeCellRef : null
+                      }
+                      onSelect={() => pair.black && goTo(pair.black.ply)}
+                    />
+                  </div>
+                ))}
+              </div>
+            </details>
           </aside>
         )}
       </div>
