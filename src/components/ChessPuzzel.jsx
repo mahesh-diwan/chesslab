@@ -1,0 +1,807 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Chess } from "chess.js";
+import { Chessboard } from "react-chessboard";
+import { BOARD_STYLE, CLASS_COLORS } from "../boardTheme";
+import MoveBadge from "./MoveBadge";
+import { playMoveSound, playUiSound } from "../services/sounds";
+import {
+  loadAllMistakes,
+  recordMistakeReview,
+  deleteMistake,
+  loadTrainingStat,
+  saveTrainingStat,
+  loadArchive,
+  recordBlunderDrill,
+} from "../services/storage";
+import {
+  selectAllActive,
+  nextDue,
+  localDayKey,
+  NEW_CARDS_PER_DAY,
+} from "../services/srs";
+import {
+  buildBlunderDrills,
+  evaluateBlunderAnswer,
+  getPunishTarget,
+} from "../services/blunderDrills";
+import { searchPosition } from "../services/analyzer";
+
+function pad(n) {
+  return String(n).padStart(2, "0");
+}
+
+function uciToSan(fen, uci) {
+  if (!uci || uci === "(none)") return null;
+  try {
+    const chess = new Chess(fen);
+    const move = chess.move({
+      from: uci.slice(0, 2),
+      to: uci.slice(2, 4),
+      promotion: uci[4] || "q",
+    });
+    return move?.san ?? null;
+  } catch {
+    return null;
+  }
+}
+
+function isFresh(card) {
+  return (Number(card?.attempts) || 0) === 0 && card?.lastReviewedAt == null;
+}
+
+function isReview(card) {
+  return (
+    (Number(card?.attempts) || 0) > 0 ||
+    (Number(card?.intervalIndex) || 0) > 0 ||
+    card?.lastReviewedAt != null
+  );
+}
+
+function localDayLabel(ts) {
+  if (!ts) return "later";
+  try {
+    return new Date(ts).toLocaleDateString(undefined, {
+      weekday: "short",
+      month: "short",
+      day: "numeric",
+    });
+  } catch {
+    return "later";
+  }
+}
+
+function pickTodayQueue(active, dayStat, now = Date.now()) {
+  const seenIds = Array.isArray(dayStat?.ids) ? dayStat.ids : [];
+  const reviews = active
+    .filter((card) => card.dueAt <= now && isReview(card))
+    .sort((a, b) => (a.dueAt - b.dueAt) || String(a.id).localeCompare(String(b.id)));
+
+  const fresh = active
+    .filter(isFresh)
+    .sort((a, b) => (a.createdAt - b.createdAt) || String(a.id).localeCompare(String(b.id)));
+
+  let unseenBudget = Math.max(0, NEW_CARDS_PER_DAY - seenIds.length);
+  const freshPicked = [];
+  for (const card of fresh) {
+    if (seenIds.includes(card.id)) {
+      freshPicked.push(card);
+      continue;
+    }
+    if (unseenBudget > 0) {
+      freshPicked.push(card);
+      unseenBudget -= 1;
+    }
+  }
+  return [...reviews, ...freshPicked];
+}
+
+function sameId(a, b) {
+  return a != null && b != null && String(a) === String(b);
+}
+
+export default function Puzzles({
+  engine,
+  analysis: _analysis,
+  onGoReview,
+  mode: modeProp,
+  onModeChange,
+}) {
+  const [modeLocal, setModeLocal] = useState("mistakes");
+  const mode = modeProp ?? modeLocal;
+  const setMode = onModeChange ?? setModeLocal;
+
+  return (
+    <>
+      <div className="section-head">
+        <span className="section-head__dot" aria-hidden="true" />
+        <span className="section-head__name">Puzzles</span>
+        <span className="section-head__lead" aria-hidden="true" />
+        <span className="section-head__meta">
+          {mode === "mistakes" ? "Mistake deck" : "Spot the blunder"}
+        </span>
+      </div>
+
+      <div className="segmented segmented--sm" role="group" aria-label="Puzzle mode" style={{ marginBottom: "1rem" }}>
+        <button
+          type="button"
+          className={mode === "mistakes" ? "is-active" : ""}
+          aria-pressed={mode === "mistakes"}
+          onClick={() => setMode("mistakes")}
+        >
+          Mistake deck
+        </button>
+        <button
+          type="button"
+          className={mode === "blunder" ? "is-active" : ""}
+          aria-pressed={mode === "blunder"}
+          onClick={() => setMode("blunder")}
+        >
+          Spot the blunder
+        </button>
+      </div>
+
+      {mode === "mistakes" ? (
+        <MistakeDeck engine={engine} onGoReview={onGoReview} />
+      ) : (
+        <SpotBlunder engine={engine} onGoReview={onGoReview} />
+      )}
+    </>
+  );
+}
+
+function MistakeDeck({ onGoReview }) {
+  const [allCards, setAllCards] = useState([]);
+  const [dayStat, setDayStat] = useState({ count: 0, ids: [] });
+  const [dayKey, setDayKey] = useState(() => localDayKey());
+  const [loading, setLoading] = useState(true);
+  const [notice, setNotice] = useState("");
+  const [practiceAhead, setPracticeAhead] = useState(false);
+  const [queueIndex, setQueueIndex] = useState(0);
+  const [feedback, setFeedback] = useState(null);
+  const [solvedFen, setSolvedFen] = useState(null);
+  const [hadWrong, setHadWrong] = useState(false);
+  const [answered, setAnswered] = useState(false);
+  const seenPersistedRef = useRef(new Set());
+
+  async function refresh(loadDay = true) {
+    setLoading(true);
+    try {
+      const cards = await loadAllMistakes();
+      setAllCards(Array.isArray(cards) ? cards : []);
+      const key = localDayKey();
+      setDayKey(key);
+      if (loadDay) {
+        const stat = (await loadTrainingStat(`newCards:${key}`)) ?? { count: 0, ids: [] };
+        const ids = Array.isArray(stat.ids) ? stat.ids : [];
+        setDayStat({ count: ids.length || Number(stat.count) || 0, ids });
+        seenPersistedRef.current = new Set(ids);
+      }
+      setNotice("");
+    } catch (err) {
+      setNotice(err?.message || "Could not read local storage. Deck may be incomplete.");
+      setAllCards([]);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    refresh(true);
+  }, []);
+
+  const activeCards = useMemo(
+    () => allCards.filter((card) => card && card.active),
+    [allCards]
+  );
+
+  const queue = useMemo(() => {
+    if (practiceAhead) return selectAllActive(activeCards);
+    return pickTodayQueue(activeCards, dayStat, Date.now());
+  }, [activeCards, dayStat, practiceAhead]);
+
+  const safeIndex = queue.length ? Math.min(queueIndex, queue.length - 1) : 0;
+  const card = queue[safeIndex] ?? null;
+  const dueCount = useMemo(
+    () => activeCards.filter((c) => isReview(c) && c.dueAt <= Date.now()).length,
+    [activeCards]
+  );
+  const nextDueAt = useMemo(() => nextDue(activeCards), [activeCards]);
+
+  useEffect(() => {
+    setQueueIndex((i) => (queue.length ? Math.min(i, queue.length - 1) : 0));
+  }, [queue.length]);
+
+  useEffect(() => {
+    // Presenting a fresh card in Today mode counts toward daily cap once.
+    if (!card || practiceAhead || loading) return;
+    if (!isFresh(card)) return;
+    if (seenPersistedRef.current.has(card.id)) return;
+    const key = localDayKey();
+    const ids = Array.from(seenPersistedRef.current);
+    if (ids.includes(card.id)) return;
+    const nextIds = [...ids, card.id];
+    const nextStat = { count: nextIds.length, ids: nextIds };
+    seenPersistedRef.current = new Set(nextIds);
+    setDayStat(nextStat);
+    setDayKey(key);
+    saveTrainingStat(`newCards:${key}`, nextStat).catch((err) => {
+      setNotice(err?.message || "Could not save daily counter.");
+    });
+  }, [card?.id, practiceAhead, loading]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  function resetCardState() {
+    setFeedback(null);
+    setSolvedFen(null);
+    setHadWrong(false);
+    setAnswered(false);
+  }
+
+  function goNext() {
+    resetCardState();
+    setQueueIndex((i) => {
+      if (!queue.length) return 0;
+      return i + 1 < queue.length ? i + 1 : 0;
+    });
+  }
+
+  async function commitReview(result) {
+    if (!card || answered) return;
+    setAnswered(true);
+    try {
+      const updated = await recordMistakeReview(card.id, result, Date.now());
+      if (updated) {
+        setAllCards((prev) => prev.map((c) => (c.id === updated.id ? updated : c)));
+      } else {
+        await refresh(false);
+      }
+    } catch (err) {
+      setNotice(err?.message || "Could not save review.");
+    }
+  }
+
+  async function handleDelete() {
+    if (!card) return;
+    try {
+      await deleteMistake(card.id);
+      setAllCards((prev) => prev.filter((c) => c.id !== card.id));
+      resetCardState();
+      setQueueIndex((i) => Math.max(0, i));
+    } catch (err) {
+      setNotice(err?.message || "Could not remove card.");
+    }
+  }
+
+  function handlePieceDrop({ sourceSquare, targetSquare }) {
+    if (!targetSquare || !card || solvedFen || answered) return false;
+    const chess = new Chess(card.fen);
+    let move;
+    try {
+      move = chess.move({ from: sourceSquare, to: targetSquare, promotion: "q" });
+    } catch {
+      return false;
+    }
+    if (!move) return false;
+
+    if (move.san === card.playedSan) {
+      setHadWrong(true);
+      playUiSound("error");
+      setFeedback({
+        kind: "bad",
+        text: "That is the move you played back then. Find a better one.",
+      });
+      return false;
+    }
+
+    const hasBest = card.bestMove && card.bestMove !== "(none)";
+    const bestSan = uciToSan(card.fen, card.bestMove);
+    const isBest = hasBest
+      ? bestSan
+        ? move.san === bestSan
+        : move.from + move.to === card.bestMove.slice(0, 4)
+      : true;
+
+    if (isBest) {
+      setSolvedFen(chess.fen());
+      const result = hadWrong ? "missed" : "solved";
+      setFeedback({
+        kind: hadWrong ? "near" : "good",
+        text: hadWrong
+          ? `Correct, after a miss. ${bestSan ?? move.san} was the move.`
+          : `Solved. ${bestSan ?? move.san} was the move.`,
+      });
+      void commitReview(result);
+      return true;
+    }
+
+    setHadWrong(true);
+    setFeedback({ kind: "near", text: "Legal, but not the best. Look again." });
+    return false;
+  }
+
+  async function handleReveal() {
+    if (!card || answered) return;
+    const bestSan = uciToSan(card.fen, card.bestMove);
+    setFeedback({
+      kind: "bad",
+      text: bestSan ? `Answer: ${bestSan}. Marked for review.` : "Answer unavailable. Marked for review.",
+    });
+    await commitReview("missed");
+  }
+
+  const bestSan = card ? uciToSan(card.fen, card.bestMove) : null;
+  const boardOptions = card
+    ? {
+        ...BOARD_STYLE,
+        position: solvedFen ?? card.fen,
+        allowDragging: !solvedFen && !answered,
+        allowDrawingArrows: false,
+        onPieceDrop: handlePieceDrop,
+      }
+    : null;
+  const side = card ? card.fen?.split(" ")[1] : "w";
+  const verdictColor = card ? CLASS_COLORS[card.classification] ?? "var(--ink-muted)" : "var(--ink-muted)";
+  if (loading) {
+    return <p className="rail-note">Loading mistake deck…</p>;
+  }
+
+  if (!activeCards.length) {
+    return (
+      <div className="empty-state">
+        <h2 className="empty-state__title">No mistake cards yet.</h2>
+        <p className="empty-state__text">
+          Analyse a game in Game Review first. Mistakes, misses, and blunders become cards here.
+        </p>
+        {notice ? <p className="feedback is-bad" role="status">{notice}</p> : null}
+        <button type="button" className="plaque plaque--sun" onClick={onGoReview}>
+          Go to Game Review
+        </button>
+      </div>
+    );
+  }
+
+  if (!card && !practiceAhead) {
+    return (
+      <div className="empty-state">
+        <h2 className="empty-state__title">Today is clear.</h2>
+        <p className="empty-state__text">
+          No cards due now. Next due: {localDayLabel(nextDueAt)}.
+        </p>
+        <p className="rail-note">
+          Due now: {dueCount} · Total active: {activeCards.length} · New today: {Math.min(dayStat.ids?.length ?? 0, NEW_CARDS_PER_DAY)}/{NEW_CARDS_PER_DAY}
+        </p>
+        {notice ? <p className="feedback is-bad" role="status">{notice}</p> : null}
+        <div className="rail-actions">
+          <button type="button" className="plaque plaque--sun" onClick={() => { setPracticeAhead(true); setQueueIndex(0); resetCardState(); }}>
+            Practice ahead
+          </button>
+          <button type="button" className="plaque plaque--line" onClick={onGoReview}>
+            Go to Game Review
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="trainer-grid">
+      <div className="work-col">
+        <div className="board-meta">
+          <span className="micro">
+            {practiceAhead ? "Practice ahead" : "Today"} · {pad(safeIndex + 1)} / {pad(queue.length)}
+          </span>
+          <span className="board-meta__readout">
+            {solvedFen || answered ? "Answered" : `${side === "w" ? "White" : "Black"} to move`}
+          </span>
+        </div>
+
+        <div className="board-plate">
+          <span className="tick tick--tl" aria-hidden="true" />
+          <span className="tick tick--tr" aria-hidden="true" />
+          <span className="tick tick--bl" aria-hidden="true" />
+          <span className="tick tick--br" aria-hidden="true" />
+          <div className="board-wrap">
+            {boardOptions ? <Chessboard options={boardOptions} /> : null}
+          </div>
+        </div>
+      </div>
+
+      <aside className="rail">
+        <div>
+          <span className="eyebrow">{practiceAhead ? "Practice ahead" : "Today’s deck"}</span>
+          <p className="rail-index">
+            {pad(safeIndex + 1)} <small>/ {pad(queue.length)}</small>
+          </p>
+        </div>
+
+        <p className="rail-prompt">
+          Find the best move for {side === "w" ? "White" : "Black"}.
+        </p>
+
+        {feedback ? (
+          <p className={`feedback is-${feedback.kind}`} role="status">
+            {feedback.text}
+          </p>
+        ) : (
+          <p className="rail-note">
+            Drag a piece on the board. The move you played back then is not the answer.
+          </p>
+        )}
+
+        {notice ? <p className="feedback is-bad" role="status">{notice}</p> : null}
+
+        <div className="rail-specs">
+          <div className="spec">
+            <span className="spec__k">Source move</span>
+            <span className="spec__lead" aria-hidden="true" />
+            <span className="spec__v">
+              {card?.playedSan ?? "—"} · {card ? String(card.moveNumber).padStart(2, "0") : "—"}
+            </span>
+          </div>
+          <div className="spec">
+            <span className="spec__k">Verdict</span>
+            <span className="spec__lead" aria-hidden="true" />
+            <span className="verdict" style={{ "--verdict": verdictColor }}>
+              {card ? <MoveBadge classification={card.classification} size="sm" showLabel /> : "—"}
+            </span>
+          </div>
+          <div className="spec">
+            <span className="spec__k">Best move</span>
+            <span className="spec__lead" aria-hidden="true" />
+            <span className="spec__v">{solvedFen || answered ? (bestSan ?? "—") : "hidden"}</span>
+          </div>
+          <div className="spec">
+            <span className="spec__k">Queue</span>
+            <span className="spec__lead" aria-hidden="true" />
+            <span className="spec__v">Due {dueCount} · Total {activeCards.length}</span>
+          </div>
+          <div className="spec">
+            <span className="spec__k">Next due</span>
+            <span className="spec__lead" aria-hidden="true" />
+            <span className="spec__v">{nextDueAt ? localDayLabel(nextDueAt) : "none"}</span>
+          </div>
+          <div className="spec">
+            <span className="spec__k">New today</span>
+            <span className="spec__lead" aria-hidden="true" />
+            <span className="spec__v">{Math.min(dayStat.ids?.length ?? 0, NEW_CARDS_PER_DAY)}/{NEW_CARDS_PER_DAY}</span>
+          </div>
+        </div>
+
+        <div className="rail-actions">
+          {!answered ? (
+            <button type="button" className="plaque plaque--line" onClick={handleReveal}>
+              Show answer
+            </button>
+          ) : null}
+          <button type="button" className="plaque plaque--sun" onClick={goNext}>
+            {safeIndex === queue.length - 1 ? "Start over" : "Next card"}
+          </button>
+          <button type="button" className="plaque plaque--line" onClick={handleDelete}>
+            Remove card
+          </button>
+          {practiceAhead ? (
+            <button
+              type="button"
+              className="plaque plaque--line"
+              onClick={() => { setPracticeAhead(false); setQueueIndex(0); resetCardState(); }}
+            >
+              Back to today
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="plaque plaque--line"
+              onClick={() => { setPracticeAhead(true); setQueueIndex(0); resetCardState(); }}
+            >
+              Practice ahead
+            </button>
+          )}
+        </div>
+      </aside>
+    </div>
+  );
+}
+
+function SpotBlunder({ engine, onGoReview }) {
+  const [items, setItems] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [notice, setNotice] = useState("");
+  const [index, setIndex] = useState(0);
+  const [answer, setAnswer] = useState(null); // 'safe' | 'blunder'
+  const [result, setResult] = useState(null);
+  const [recorded, setRecorded] = useState(false);
+  const [punishStage, setPunishStage] = useState(false);
+  const [punishTarget, setPunishTarget] = useState(null);
+  const [punishLoading, setPunishLoading] = useState(false);
+  const [punishFeedback, setPunishFeedback] = useState(null);
+  const [punishFen, setPunishFen] = useState(null);
+  const [punishSolved, setPunishSolved] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    async function load() {
+      setLoading(true);
+      try {
+        const games = await loadArchive();
+        if (!alive) return;
+        const seed = `${Date.now()}-${Math.random()}`;
+        const drills = buildBlunderDrills(games, { limit: 20, seed });
+        setItems(drills);
+        setNotice("");
+      } catch (err) {
+        if (!alive) return;
+        setItems([]);
+        setNotice(err?.message || "Could not load archived games.");
+      } finally {
+        if (alive) setLoading(false);
+      }
+    }
+    load();
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const item = items[index] ?? null;
+  const safeIndex = items.length ? Math.min(index, items.length - 1) : 0;
+
+  function resetItemState() {
+    setAnswer(null);
+    setResult(null);
+    setRecorded(false);
+    setPunishStage(false);
+    setPunishTarget(null);
+    setPunishLoading(false);
+    setPunishFeedback(null);
+    setPunishFen(null);
+    setPunishSolved(false);
+  }
+
+  function goNext() {
+    resetItemState();
+    setIndex((i) => (items.length ? (i + 1 < items.length ? i + 1 : 0) : 0));
+  }
+
+  async function handleAnswer(choice) {
+    if (!item || answer) return;
+    const evalResult = evaluateBlunderAnswer(item, choice);
+    setAnswer(choice);
+    setResult(evalResult);
+    if (!recorded) {
+      setRecorded(true);
+      try {
+        await recordBlunderDrill(evalResult.correct);
+      } catch (err) {
+        setNotice(err?.message || "Could not save drill result.");
+      }
+    }
+  }
+
+  async function startPunish() {
+    if (!item || item.kind !== "blunder" || !item.fenAfter) return;
+    setPunishStage(true);
+    setPunishFeedback(null);
+    setPunishFen(null);
+    setPunishSolved(false);
+
+    const local = getPunishTarget(item, item.nextEntry);
+    if (local) {
+      setPunishTarget(local);
+      return;
+    }
+
+    if (!engine) {
+      setPunishTarget(null);
+      setPunishFeedback({ kind: "near", text: "No engine available for the punish line. Skip to continue." });
+      return;
+    }
+
+    setPunishLoading(true);
+    try {
+      const report = await searchPosition(engine, item.fenAfter, { depth: 12, multipv: 1 });
+      const bestMove = report?.bestMove;
+      const bestSan = uciToSan(item.fenAfter, bestMove);
+      if (bestMove && bestMove !== "(none)" && bestSan) {
+        setPunishTarget({ bestMove, bestSan });
+      } else {
+        setPunishTarget(null);
+        setPunishFeedback({ kind: "near", text: "No punish line found. Skip to continue." });
+      }
+    } catch (err) {
+      setPunishTarget(null);
+      setPunishFeedback({
+        kind: "near",
+        text: err?.name === "AbortError" ? "Punish search stopped. Skip to continue." : "Punish search failed. Skip to continue.",
+      });
+    } finally {
+      setPunishLoading(false);
+    }
+  }
+
+  function handlePunishDrop({ sourceSquare, targetSquare }) {
+    if (!item?.fenAfter || !punishTarget || punishSolved || punishLoading) return false;
+    if (!targetSquare) return false;
+    const chess = new Chess(item.fenAfter);
+    let move;
+    try {
+      move = chess.move({ from: sourceSquare, to: targetSquare, promotion: "q" });
+    } catch {
+      return false;
+    }
+    if (!move) return false;
+
+    const target = punishTarget.bestMove;
+    const targetSan = punishTarget.bestSan || uciToSan(item.fenAfter, target);
+    const isMatch = targetSan
+      ? move.san === targetSan
+      : move.from + move.to === String(target).slice(0, 4);
+
+    if (isMatch) {
+      setPunishFen(chess.fen());
+      setPunishSolved(true);
+      setPunishFeedback({ kind: "good", text: "Solved. That was the punish." });
+      return true;
+    }
+
+    setPunishFeedback({ kind: "near", text: "Legal, but not the punish. Try again." });
+    return false;
+  }
+
+  const boardFen = punishStage ? (punishFen ?? item?.fenAfter ?? null) : (item?.fenAfter ?? null);
+  const squareStyles = {};
+  if (item && !punishStage) {
+    for (const sq of [item.playedFrom, item.playedTo]) {
+      if (sq) squareStyles[sq] = { backgroundColor: "rgba(206, 94, 50, 0.24)" };
+    }
+  }
+
+  const sideToMove = boardFen ? boardFen.split(" ")[1] : "w";
+  const boardOptions = item && boardFen
+    ? {
+        ...BOARD_STYLE,
+        position: boardFen,
+        allowDragging: Boolean(punishStage && punishTarget && !punishSolved && !punishLoading),
+        allowDrawingArrows: false,
+        squareStyles,
+        onPieceDrop: handlePunishDrop,
+      }
+    : null;
+
+  const canOfferPunish = item?.kind === "blunder" && answer != null && !punishStage;
+  const verdictColor = item ? CLASS_COLORS[item.classification] ?? "var(--ink-muted)" : "var(--ink-muted)";
+  if (loading) {
+    return <p className="rail-note">Loading blunder drills…</p>;
+  }
+
+  if (!items.length) {
+    return (
+      <div className="empty-state">
+        <h2 className="empty-state__title">No drills yet.</h2>
+        <p className="empty-state__text">
+          Analyse games in Game Review first. This drill mixes safe moves and blunders from your archive.
+        </p>
+        {notice ? <p className="feedback is-bad" role="status">{notice}</p> : null}
+        <button type="button" className="plaque plaque--sun" onClick={onGoReview}>
+          Go to Game Review
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="trainer-grid">
+      <div className="work-col">
+        <div className="board-meta">
+          <span className="micro">
+            Drill {pad(safeIndex + 1)} / {pad(items.length)}
+          </span>
+          <span className="board-meta__readout">
+            {punishStage
+              ? (punishSolved ? "Punish found" : `${sideToMove === "w" ? "White" : "Black"} to punish`)
+              : "Was this move safe?"}
+          </span>
+        </div>
+
+        <div className="board-plate">
+          <span className="tick tick--tl" aria-hidden="true" />
+          <span className="tick tick--tr" aria-hidden="true" />
+          <span className="tick tick--bl" aria-hidden="true" />
+          <span className="tick tick--br" aria-hidden="true" />
+          <div className="board-wrap">
+            {boardOptions ? <Chessboard options={boardOptions} /> : null}
+          </div>
+        </div>
+      </div>
+
+      <aside className="rail">
+        <div>
+          <span className="eyebrow">Spot the blunder</span>
+          <p className="rail-index">
+            {pad(safeIndex + 1)} <small>/ {pad(items.length)}</small>
+          </p>
+        </div>
+
+        <p className="rail-prompt">
+          {punishStage
+            ? "Find the punish. Drag the move that makes the blunder hurt."
+            : "Was this move safe?"}
+        </p>
+
+        {!punishStage && !result ? (
+          <p className="rail-note">
+            Position shown after the played move. Judge the move, then answer.
+          </p>
+        ) : null}
+
+        {result && !punishStage ? (
+          <p className={`feedback is-${result.correct ? "good" : "bad"}`} role="status">
+            {result.text}
+          </p>
+        ) : null}
+
+        {punishLoading ? <p className="rail-note" role="status">Finding punish line…</p> : null}
+        {punishFeedback ? (
+          <p className={`feedback is-${punishFeedback.kind}`} role="status">
+            {punishFeedback.text}
+          </p>
+        ) : null}
+        {notice ? <p className="feedback is-bad" role="status">{notice}</p> : null}
+
+        <div className="rail-specs">
+          <div className="spec">
+            <span className="spec__k">Played move</span>
+            <span className="spec__lead" aria-hidden="true" />
+            <span className="spec__v">{item?.playedSan || "—"}</span>
+          </div>
+          <div className="spec">
+            <span className="spec__k">Verdict</span>
+            <span className="spec__lead" aria-hidden="true" />
+            <span className="verdict" style={{ "--verdict": verdictColor }}>
+              {answer ? <MoveBadge classification={item?.classification} size="sm" showLabel /> : "hidden"}
+            </span>
+          </div>
+          <div className="spec">
+            <span className="spec__k">Answer</span>
+            <span className="spec__lead" aria-hidden="true" />
+            <span className="spec__v">{answer ? (answer === "blunder" ? "Blunder" : "Safe") : "—"}</span>
+          </div>
+          <div className="spec">
+            <span className="spec__k">Best move</span>
+            <span className="spec__lead" aria-hidden="true" />
+            <span className="spec__v">{answer && item?.kind === "blunder" ? (item?.bestSan ?? "—") : "—"}</span>
+          </div>
+        </div>
+
+        <div className="rail-actions">
+          {!answer ? (
+            <>
+              <button type="button" className="plaque plaque--line" onClick={() => handleAnswer("safe")}>
+                Safe
+              </button>
+              <button type="button" className="plaque plaque--sun" onClick={() => handleAnswer("blunder")}>
+                Blunder
+              </button>
+            </>
+          ) : null}
+
+          {canOfferPunish ? (
+            <button type="button" className="plaque plaque--sun" onClick={startPunish}>
+              Find the punish
+            </button>
+          ) : null}
+
+          {punishStage && !punishSolved ? (
+            <button type="button" className="plaque plaque--line" onClick={goNext}>
+              Skip
+            </button>
+          ) : null}
+
+          {answer && (!punishStage || punishSolved || (punishStage && !punishTarget && !punishLoading)) ? (
+            <button type="button" className="plaque plaque--sun" onClick={goNext}>
+              {safeIndex === items.length - 1 ? "Start over" : "Next"}
+            </button>
+          ) : null}
+        </div>
+      </aside>
+    </div>
+  );
+}

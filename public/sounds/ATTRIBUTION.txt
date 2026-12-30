@@ -1,0 +1,4 @@
+Chess move sounds (Move.ogg, Capture.ogg, Check.ogg, Error.ogg, LowTime.ogg)
+Source: Lichess (https://lichess.org) standard sound set, fetched from lichess1.org asset CDN.
+Lichess source repository: https://github.com/lichess-org/lila
+License: see Lichess repository licensing for sound assets.
