@@ -14,12 +14,50 @@ function bestMoveFromMessage(msg) {
  * before the next queued job starts.
  */
 export function createEngineClient(
-  workerFactory = () => new Worker("/stockfish/stockfish-19-lite-single.js")
+  workerFactory = () => new Worker("/stockfish/stockfish-19-lite-single.js"),
+  options = {}
 ) {
   let worker = null;
   let current = null;
   const pending = [];
   let terminated = false;
+  let progressPort = null;
+
+  function forwardProgress(message) {
+    if (!current) return;
+    try {
+      current.job.onProgress?.(message);
+    } catch {
+      // Progress callbacks must never break engine communication.
+    }
+  }
+
+  function attachProgressPort(created) {
+    if (options.progressPort !== true) return;
+    if (typeof MessageChannel === "undefined") {
+      return;
+    }
+    try {
+      const channel = new MessageChannel();
+      channel.port1.onmessage = (event) => {
+        forwardProgress(event?.data);
+      };
+      created.postMessage({ progressPort: channel.port2 }, [channel.port2]);
+      progressPort = channel;
+    } catch {
+      // Download progress is optional; the engine still loads without it.
+    }
+  }
+
+  function closeProgressPort() {
+    if (!progressPort) return;
+    try {
+      progressPort.port1.close();
+    } catch {
+      // Port already closed.
+    }
+    progressPort = null;
+  }
 
   function ensureWorker() {
     if (!worker) {
@@ -27,6 +65,7 @@ export function createEngineClient(
       created.onmessage = handleMessage;
       created.onerror = handleError;
       worker = created;
+      attachProgressPort(created);
     }
     return worker;
   }
@@ -40,6 +79,10 @@ export function createEngineClient(
       entry.signal.removeEventListener("abort", entry.onQueuedAbort);
     }
     entry.onQueuedAbort = null;
+    if (entry.timeoutId) {
+      clearTimeout(entry.timeoutId);
+      entry.timeoutId = null;
+    }
   }
 
   function finish(entry, result) {
@@ -51,9 +94,20 @@ export function createEngineClient(
 
   function handleMessage(event) {
     const msg = event?.data;
-    if (typeof msg !== "string") return;
     const entry = current;
     if (!entry) return;
+    if (typeof msg !== "string") {
+      // Stockfish.js posts wasm download progress objects while loading.
+      if (
+        msg &&
+        typeof msg === "object" &&
+        Number.isFinite(Number(msg.loaded)) &&
+        Number.isFinite(Number(msg.total))
+      ) {
+        forwardProgress(msg);
+      }
+      return;
+    }
     try {
       entry.job.onMessage?.(msg);
     } catch (error) {
@@ -78,6 +132,7 @@ export function createEngineClient(
     const entry = current;
     const crashed = worker;
     worker = null;
+    closeProgressPort();
     try {
       crashed?.terminate();
     } catch {
@@ -126,6 +181,30 @@ export function createEngineClient(
       if (entry.signal) {
         entry.signal.addEventListener("abort", entry.onAbort, { once: true });
       }
+      const timeoutMs = Number(entry.timeoutMs);
+      if (Number.isFinite(timeoutMs) && timeoutMs > 0) {
+        entry.timeoutId = setTimeout(() => {
+          entry.timeoutId = null;
+          if (current !== entry || entry.aborted) return;
+          entry.timedOut = true;
+          // A timed-out worker may be stuck before search output. Terminate it
+          // so stale messages cannot leak into the next queued job.
+          const stuck = worker;
+          worker = null;
+          closeProgressPort();
+          try {
+            stuck?.terminate();
+          } catch {
+            // Worker is already gone.
+          }
+          cleanup(entry);
+          if (current === entry) current = null;
+          const error = new Error("Stockfish search timed out.");
+          error.name = "TimeoutError";
+          entry.reject(error);
+          if (!entry.posting) startNext();
+        }, timeoutMs);
+      }
       try {
         const activeWorker = ensureWorker();
         const commands = Array.isArray(entry.job.commands)
@@ -160,12 +239,15 @@ export function createEngineClient(
       const entry = {
         job: job ?? {},
         signal,
+        timeoutMs: opts?.timeoutMs ?? null,
         resolve,
         reject,
         aborted: false,
+        timedOut: false,
         posting: false,
         onAbort: null,
         onQueuedAbort: null,
+        timeoutId: null,
       };
       if (signal) {
         entry.onQueuedAbort = () => {
@@ -187,6 +269,7 @@ export function createEngineClient(
     terminated = true;
     const activeWorker = worker;
     worker = null;
+    closeProgressPort();
     try {
       activeWorker?.terminate();
     } catch {

@@ -4374,3 +4374,41 @@
   .app[data-tab="review"] .rv-stage .eval-bar__score { display: none; }
   .app[data-tab="review"] .rv-sidepanel { width: 100%; max-width: none; }
 }
+
+
+/* ===========================================================
+   REVIEW ENGINE UPGRADE — normalized bar, critical graph, details
+   =========================================================== */
+.app[data-tab="review"] .rv-boardplate .eval-bar__fill {
+  top: 0 !important;
+  bottom: auto !important;
+}
+.app[data-tab="review"] .rv-compare__line {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.app[data-tab="review"] .rv-warning {
+  margin: 0 0 12px;
+}
+.app[data-tab="review"] .eval-graph__marker--critical {
+  stroke: var(--accent);
+  stroke-width: 1.6;
+}
+.app[data-tab="review"] .eval-graph {
+  background: var(--surface-2);
+  border-color: var(--line);
+}
+.app[data-tab="review"] .eval-graph__line {
+  stroke: var(--text);
+}
+.app[data-tab="review"] .eval-graph__area {
+  fill: rgba(255, 107, 61, 0.12);
+}
+
+.app[data-tab="review"] .rv-current__evidence {
+  margin: 0 0 8px;
+  color: var(--muted);
+  font: 500 11px/1.45 var(--f-sans);
+}

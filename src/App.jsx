@@ -4,7 +4,7 @@ import Puzzles from "./components/ChessPuzzel";
 import PlayEngine from "./components/PlayEngine";
 import Lab from "./components/Lab";
 import { BrandMark, IconLab, IconPlay, IconPuzzles, IconReview } from "./components/RailIcons";
-import { createEngineClient } from "./engine/stockfish";
+import { createEngineManager } from "./engine/engineManager";
 import "./App.css";
 
 const TABS = [
@@ -18,10 +18,10 @@ const TABS = [
     title: "Review every move.",
     lead: "Load a game. Stockfish grades each move and surfaces the ones to fix.",
     specs: [
-      ["Engine", "Stockfish 19 Lite"],
-      ["Depth", "12 · 16 · verified"],
+      ["Engine", "Stockfish 19 Lite + Full"],
+      ["Modes", "Quick · Full Review"],
       ["Source", "Chess.com · PGN"],
-      ["Verdicts", "Eleven move classes"],
+      ["Verdicts", "Expected-points classes"],
     ],
     note: "Analysis runs locally in your browser.",
   },
@@ -92,12 +92,23 @@ export default function App() {
   const [pgn, setPgn] = useState("");
   const [autoReview, setAutoReview] = useState(null);
   const [engineClient, setEngineClient] = useState(null);
+  const [engineReady, setEngineReady] = useState(false);
   const [puzzlesMode, setPuzzlesMode] = useState("mistakes");
 
   useEffect(() => {
-    const instance = createEngineClient();
+    const instance = createEngineManager();
+    let alive = true;
     setEngineClient(instance);
+    instance
+      .ensureQuick()
+      .then(() => {
+        if (alive) setEngineReady(true);
+      })
+      .catch(() => {
+        if (alive) setEngineReady(false);
+      });
     return () => {
+      alive = false;
       instance.terminate();
     };
   }, []);
@@ -136,7 +147,7 @@ export default function App() {
           })}
         </div>
         <div className="rail-foot" title="Stockfish 19 Lite worker">
-          <span className={`engine-dot${engineClient ? " is-ready" : ""}`} aria-hidden="true" />
+          <span className={`engine-dot${engineReady ? " is-ready" : ""}`} aria-hidden="true" />
           <span className="rail-foot__text">SF 19</span>
         </div>
       </aside>

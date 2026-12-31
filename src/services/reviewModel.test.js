@@ -4,6 +4,9 @@ import { explainReason, keyMoments } from "./reviewModel.js";
 describe("explainReason", () => {
   it("maps known reason codes to plain English", () => {
     expect(explainReason("missed-mate", {})).toMatch(/mate/i);
+    expect(explainReason("missed-win", {})).toMatch(/win/i);
+    expect(explainReason("missed-draw", {})).toMatch(/draw/i);
+    expect(explainReason("already-lost", {})).toMatch(/lost/i);
     expect(explainReason("lost-forced-mate", {})).toMatch(/mate/i);
     expect(explainReason("missed-tactic", {})).toMatch(/tactic/i);
     expect(explainReason("missed-opportunity", {})).toMatch(/opportun/i);

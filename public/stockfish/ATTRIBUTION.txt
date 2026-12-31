@@ -1,0 +1,15 @@
+Stockfish 19 WebAssembly builds bundled with BlunderFix
+=======================================================
+
+Engine: Stockfish (https://github.com/official-stockfish/Stockfish)
+WASM packaging: stockfish.js by Nathan Rugg / Chess.com
+(https://github.com/nmrugg/stockfish.js)
+
+Builds distributed in this folder:
+- stockfish-19-lite-single.js / .wasm  (Stockfish 19 Lite, single-threaded)
+- stockfish-19-single.js / .wasm       (Stockfish 19 Full, single-threaded)
+
+License: GNU General Public License, version 3 (GPL-3.0).
+See COPYING.txt for the full license text and the upstream projects above
+for corresponding source code. Both engine builds are unmodified files
+from the npm package `stockfish@19.0.2`.

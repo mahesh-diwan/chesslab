@@ -1,7 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Chess } from "chess.js";
 import { Chessboard } from "react-chessboard";
-import { analyzeGame, cpToWinRate } from "../services/analyzer";
+import { analyzeReviewGame } from "../engine/reviewPipeline";
+import { barPercent, formatEval as formatEvalValue } from "../engine/evaluation";
+import {
+  buildEvalGraphPoints,
+  graphCursorPoint,
+  graphPlyFromRatio,
+} from "../engine/reviewGraph";
 import { playMoveSound, playUiSound } from "../services/sounds";
 import { fetchRecentGames } from "../services/chesscom";
 import { BOARD_STYLE, CLASS_COLORS, CLASS_META } from "../boardTheme";
@@ -59,15 +65,17 @@ const JUMP_CLASSES = ["Mistake", "Blunder", "Miss"];
 const GRAPH_MARK_CLASSES = ["Brilliant", "Great", "Mistake", "Miss", "Blunder"];
 
 const ANALYSIS_MODES = [
-  { id: "quick", label: "Quick d14", kind: "quick", depth: 14 },
-  { id: "deep", label: "Deep d18", kind: "deep", depth: 18 },
   {
-    id: "verified",
-    label: "Verified",
-    kind: "verified",
-    depth: 16,
-    firstPassNodes: 100000,
-    verifyNodes: 500000,
+    id: "quick",
+    label: "Quick Review",
+    kind: "quick",
+    detail: "Stockfish 19 Lite · every position · ~180ms each",
+  },
+  {
+    id: "full",
+    label: "Full Review",
+    kind: "full",
+    detail: "Stockfish 19 Full · deep critical pass · ~900ms each",
   },
 ];
 
@@ -75,27 +83,22 @@ function modeForId(id) {
   return ANALYSIS_MODES.find((mode) => mode.id === id) ?? ANALYSIS_MODES[0];
 }
 
+function modeKind(mode) {
+  if (!mode) return "quick";
+  if (mode.kind === "full" || mode.requestedKind === "full") return "full";
+  if (mode.kind === "verified" || mode.kind === "deep") return "full";
+  return "quick";
+}
+
 function modeLabel(mode) {
-  if (!mode) return "quick d14";
-  if (mode.kind === "verified") {
-    const first = Math.round((mode.firstPassNodes ?? 100000) / 1000);
-    const verify = Math.round((mode.verifyNodes ?? 500000) / 1000);
-    return `verified ${first}k/${verify}k`;
-  }
-  if (mode.kind === "deep" || mode.depth === 18) return `deep d${mode.depth ?? 18}`;
-  return `quick d${mode.depth ?? 14}`;
+  const kind = modeKind(mode);
+  if (kind === "full") return "Full Review";
+  return "Quick Review";
 }
 
 function sameMode(a, b) {
   if (!a || !b) return false;
-  if ((a.kind ?? "quick") !== (b.kind ?? "quick")) return false;
-  if ((a.kind ?? "quick") !== "verified") {
-    return Number(a.depth ?? 12) === Number(b.depth ?? 12);
-  }
-  return (
-    Number(a.firstPassNodes ?? 100000) === Number(b.firstPassNodes ?? 100000) &&
-    Number(a.verifyNodes ?? 600000) === Number(b.verifyNodes ?? 600000)
-  );
+  return modeKind(a) === modeKind(b);
 }
 
 function formatDate(ts) {
@@ -111,15 +114,41 @@ function pad(n) {
   return String(n).padStart(2, "0");
 }
 
-function formatEval(cp) {
-  if (typeof cp !== "number") return "0.0";
-  if (cp >= 50000) return "+M";
-  if (cp <= -50000) return "-M";
-  const pawns = Math.max(-9.9, Math.min(9.9, cp / 100));
-  const abs = Math.abs(pawns).toFixed(1);
-  if (pawns > 0) return `+${abs}`;
-  if (pawns < 0) return `-${abs}`;
-  return "0.0";
+function formatEval(cp, mate = null) {
+  return formatEvalValue({ cp, mate });
+}
+
+function evalOfMove(move, which = "after") {
+  if (!move) return { cp: 0, mate: null };
+  const cpKey = which === "before" ? "evalBefore" : "evalAfter";
+  const mateKey = which === "before" ? "mateBefore" : "mateAfter";
+  return {
+    cp: Number.isFinite(move[cpKey]) ? move[cpKey] : 0,
+    mate: move[mateKey] ?? null,
+  };
+}
+
+function lineToSans(fen, uciTokens) {
+  if (!fen || !Array.isArray(uciTokens) || uciTokens.length === 0) {
+    return { sans: [], fen };
+  }
+  const game = new Chess(fen);
+  const sans = [];
+  for (const token of uciTokens) {
+    if (!token || token === "(none)") break;
+    try {
+      const move = game.move({
+        from: token.slice(0, 2),
+        to: token.slice(2, 4),
+        promotion: token[4] || "q",
+      });
+      if (!move) break;
+      sans.push(move.san);
+    } catch {
+      break;
+    }
+  }
+  return { sans, fen: game.fen() };
 }
 
 function bestMoveSan(fen, uci) {
@@ -215,15 +244,16 @@ function EvalGraph({ points, total, ply, onJump }) {
   const xOf = (plyIndex) => (plyIndex / total) * W;
   const yOf = (value) => H - PAD - (Math.min(100, Math.max(0, value)) / 100) * (H - PAD * 2);
   const coords = points.map((p) => `${xOf(p.ply).toFixed(1)},${yOf(p.value).toFixed(1)}`);
-  const cursor = points[Math.min(ply, points.length - 1)];
-  const cursorX = xOf(Math.min(ply, total));
+  const safePly = Math.min(Math.max(Number(ply) || 0, 0), total);
+  const cursor = graphCursorPoint(points, safePly);
+  const cursorX = xOf(safePly);
   const cursorY = yOf(cursor?.value ?? 50);
 
   function handleClick(event) {
     const rect = event.currentTarget.getBoundingClientRect();
     if (!rect.width) return;
-    const ratio = Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width));
-    onJump(Math.round(ratio * total));
+    const ratio = (event.clientX - rect.left) / rect.width;
+    onJump(graphPlyFromRatio(ratio, total));
   }
 
   return (
@@ -251,16 +281,21 @@ function EvalGraph({ points, total, ply, onJump }) {
         />
         <polyline points={coords.join(" ")} className="eval-graph__line" />
         {points
-          .filter((p) => GRAPH_MARK_CLASSES.includes(p.cls))
+          .map((p, index) => ({ ...p, _key: `${p.ply}-${index}` }))
+          .filter((p) => p.critical || GRAPH_MARK_CLASSES.includes(p.cls))
           .map((p) => (
             <circle
-              key={p.ply}
+              key={p._key}
               cx={xOf(p.ply)}
               cy={yOf(p.value)}
-              r="2.6"
-              className="eval-graph__marker"
-              style={{ fill: CLASS_COLORS[p.cls] }}
-            />
+              r={p.critical ? "3.2" : "2.4"}
+              className={`eval-graph__marker${p.critical ? " eval-graph__marker--critical" : ""}`}
+              style={{
+                fill: CLASS_COLORS[p.cls] ?? "var(--accent)",
+              }}
+            >
+              <title>{`Ply ${p.ply}${p.critical ? " · critical" : ""}`}</title>
+            </circle>
           ))}
         <line
           x1={cursorX}
@@ -294,15 +329,16 @@ function MoveCell({ move, isActive, onSelect, cellRef }) {
       style={{ "--mv-color": color }}
       onClick={onSelect}
       aria-current={isActive ? "true" : undefined}
-      aria-label={`${move.san}, ${meta?.label ?? move.classification}, ${formatEval(move.evalAfter)}`}
+      aria-label={`${move.san}, ${move.label ?? meta?.label ?? move.classification}, ${formatEval(move.evalAfter, move.mateAfter)}`}
     >
       <span className="rv-mv__top">
         <span className="rv-mv__san">{move.san}</span>
-        <span className="rv-mv__eval">{formatEval(move.evalAfter)}</span>
+        <span className="rv-mv__eval">{formatEval(move.evalAfter, move.mateAfter)}</span>
       </span>
       <span className="rv-mv__verdict">
         <span aria-hidden="true">{meta?.glyph ?? "·"}</span>
-        {meta?.label ?? move.classification}
+        {move.label ?? meta?.label ?? move.classification}
+        {move.critical ? " · critical" : ""}
       </span>
     </button>
   );
@@ -431,7 +467,6 @@ export default function GameReview({
   useEffect(() => { modeIdRef.current = modeId; }, [modeId]);
 
   const mode = modeForId(modeId);
-  const depth = mode.depth ?? 12;
 
   useEffect(() => {
     let alive = true;
@@ -548,6 +583,17 @@ export default function GameReview({
   }, [analysis, hasAnalysis]);
 
   const reasonText = activeMove ? explainReason(activeMove.reason, activeMove) : "";
+  const engineEvidence = activeMove?.bestMove
+    ? (() => {
+        const playedEval = formatEval(activeMove.evalAfter, activeMove.mateAfter);
+        const bestEval = formatEval(activeMove.evalBefore, activeMove.mateBefore);
+        const best = bestMoveSan(activeMove.fenBefore, activeMove.bestMove) ?? activeMove.bestMove;
+        const diff = Number.isFinite(activeMove.expectedLoss)
+          ? ` · ${activeMove.expectedLoss.toFixed(1)} EP loss`
+          : "";
+        return `Engine: ${best} (${bestEval}) was best; ${activeMove.san} leaves ${playedEval}${diff}.`;
+      })()
+    : "";
 
   /* ---- navigation ---- */
   function playPlySound(ply) {
@@ -567,7 +613,7 @@ export default function GameReview({
     if (next !== safePly) playPlySound(next);
     setPlaying(false);
     setRetry(null);
-    setExplore((e) => (e.on ? { ...e, fen: null, sans: [] } : e));
+    setExplore({ on: false, fen: null, sans: [] });
     setCurrentPly(next);
   }
 
@@ -743,18 +789,10 @@ export default function GameReview({
     return { w: build("w"), b: build("b") };
   }, [analysis, hasAnalysis]);
 
-  const graphPoints = useMemo(() => {
-    if (!hasAnalysis) return [];
-    const out = [{ ply: 0, value: cpToWinRate(0), cls: null }];
-    analysis.forEach((move, i) => {
-      out.push({
-        ply: i + 1,
-        value: cpToWinRate(move.evalAfter),
-        cls: move.classification,
-      });
-    });
-    return out;
-  }, [analysis, hasAnalysis]);
+  const graphPoints = useMemo(
+    () => (hasAnalysis ? buildEvalGraphPoints(analysis) : []),
+    [analysis, hasAnalysis]
+  );
 
   const pairs = useMemo(() => {
     if (!hasAnalysis) return [];
@@ -798,11 +836,8 @@ export default function GameReview({
     setLastRun(record.lastRun ?? null);
     setLastArchiveId(record.id ?? null);
     setCurrentOpening(record.opening ?? "");
-    const recordMode = record.mode?.kind === "verified"
-      ? "verified"
-      : record.mode?.depth === 16 || record.mode?.kind === "deep"
-        ? "deep"
-        : "quick";
+    const recordMode =
+      modeKind(record.mode ?? record.lastRun?.mode) === "full" ? "full" : "quick";
     setModeId(recordMode);
     setCurrentPly(0);
     setFlipped(Boolean(settingsRef.current.flipDefault));
@@ -890,23 +925,29 @@ export default function GameReview({
     setRetry(null);
     setError("");
     setLastRun(null);
-    setProgress({ stage: "scan", done: 0, total: 0 });
+    setProgress({ stage: "loading", engine: runMode.kind, done: 0, total: 0 });
     setAnalysis(null);
     const startedAt = performance.now();
     try {
       const ratingNum = Number(playerRating);
-      const result = await analyzeGame(
+      const result = await analyzeReviewGame(
         engine,
         gamePgn,
         {
           kind: runMode.kind,
-          depth: runMode.depth,
-          firstPassNodes: runMode.firstPassNodes,
-          verifyNodes: runMode.verifyNodes,
           rating: Number.isFinite(ratingNum) && ratingNum > 0 ? ratingNum : undefined,
           signal: controller.signal,
         },
-        (p) => setProgress(p)
+        (event) => {
+          if (controller.signal.aborted) return;
+          setProgress((prev) => {
+            if (event.stage === "download") return { ...prev, ...event };
+            if (event.stage === "scan" || event.stage === "critical") {
+              return { ...prev, ...event };
+            }
+            return { ...(prev ?? {}), ...event };
+          });
+        }
       );
       if (controller.signal.aborted) return;
       if (!result || result.length === 0) {
@@ -918,18 +959,36 @@ export default function GameReview({
       const sans = result.map((m) => m.san).filter(Boolean);
       const opening = detectOpening(sans);
       const gameId = gameIdForPgn(gamePgn);
+      const runMeta = result.meta ?? {};
       const modeMeta = {
-        kind: runMode.kind,
-        depth: runMode.kind === "verified" ? null : runMode.depth,
-        firstPassNodes: runMode.kind === "verified" ? (runMode.firstPassNodes ?? 100000) : null,
-        verifyNodes: runMode.kind === "verified" ? (runMode.verifyNodes ?? 600000) : null,
+        kind: modeKind({ kind: runMeta.requestedKind ?? runMode.kind }),
+        engineType: runMeta.engineType ?? runMode.kind,
+        depth: Number.isFinite(runMeta.averageDepth)
+          ? Math.round(runMeta.averageDepth * 10) / 10
+          : null,
+        engine: runMeta.actualEngineLabel ?? null,
       };
       const runInfo = {
-        ms: performance.now() - startedAt,
+        ms: Number.isFinite(runMeta.totalMs)
+          ? runMeta.totalMs
+          : performance.now() - startedAt,
         plies: result.length,
-        depth: runMode.depth ?? null,
+        depth: modeMeta.depth,
         mode: modeMeta,
         label: modeLabel(modeMeta),
+        requestedKind: runMeta.requestedKind ?? runMode.kind,
+        engineType: runMeta.engineType ?? runMode.kind,
+        fallback: Boolean(runMeta.fallback),
+        warning: runMeta.warning ?? null,
+        criticalSelected: runMeta.criticalSelected ?? 0,
+        criticalAnalyzed: runMeta.criticalAnalyzed ?? 0,
+        criticalCount: runMeta.criticalCount ?? 0,
+        criticalSkippedForBudget: runMeta.criticalSkippedForBudget ?? 0,
+        provisionalCount: runMeta.provisionalCount ?? 0,
+        cacheHits: runMeta.cacheHits ?? 0,
+        cacheHitRate: runMeta.cacheHitRate ?? 0,
+        averageDepth: runMeta.averageDepth ?? null,
+        maxDepth: runMeta.maxDepth ?? null,
       };
 
       const existing = archiveRef.current.find((g) => g.id === gameId) ?? null;
@@ -1081,12 +1140,34 @@ export default function GameReview({
   }
 
   /* ---- board + eval ---- */
-  const evalCp = activeMove && !retry ? activeMove.evalAfter : 0;
-  const whiteWin = Math.min(96, Math.max(4, cpToWinRate(evalCp)));
+  const startEval = hasAnalysis && analysis[0]
+    ? { cp: analysis[0].evalBefore ?? 0, mate: analysis[0].mateBefore ?? null }
+    : { cp: 0, mate: null };
+  const activeEval = activeMove
+    ? retry
+      ? evalOfMove(activeMove, "before")
+      : evalOfMove(activeMove, "after")
+    : startEval;
+  const evalCp = activeEval.cp;
+  const whiteWin = barPercent(activeEval);
 
   const bestSan = activeMove
     ? bestMoveSan(activeMove.fenBefore, activeMove.bestMove)
     : null;
+  const bestLineTokens = activeMove?.pvTokens?.length
+    ? activeMove.pvTokens
+    : activeMove?.pv
+      ? String(activeMove.pv).trim().split(/\s+/)
+      : [];
+  const bestLine = activeMove
+    ? lineToSans(activeMove.fenBefore, bestLineTokens)
+    : { sans: [], fen: null };
+  const showBestLine = () => {
+    if (!activeMove || bestLine.sans.length === 0) return;
+    setRetry(null);
+    setPlaying(false);
+    setExplore({ on: true, fen: bestLine.fen, sans: bestLine.sans });
+  };
   const bestUci =
     activeMove?.bestMove && activeMove.bestMove !== "(none)"
       ? activeMove.bestMove
@@ -1159,17 +1240,26 @@ export default function GameReview({
   });
 
   const progressPct =
-    progress && progress.total > 0
-      ? Math.round((progress.done / progress.total) * 100)
-      : 0;
+    progress?.stage === "download" && Number.isFinite(progress.percent)
+      ? progress.percent
+      : progress && progress.total > 0
+        ? Math.round((progress.done / progress.total) * 100)
+        : 0;
 
   let readout = "Awaiting game";
   if (analyzing) {
-    const stageLabel = progress?.stage === "verify" ? "Verifying" : "Analysing";
+    const stageLabel =
+      progress?.stage === "download"
+        ? "Downloading Full engine"
+        : progress?.stage === "critical"
+          ? "Verifying critical moves"
+          : "Analysing";
     readout =
-      progress && progress.total > 0
-        ? `${stageLabel} ${pad(progress.done)} / ${pad(progress.total)} · ${elapsed.toFixed(1)}s`
-        : `${stageLabel}… ${elapsed.toFixed(1)}s`;
+      progress?.stage === "download"
+        ? `${stageLabel} ${progressPct}%`
+        : progress && progress.total > 0
+          ? `${stageLabel} ${pad(progress.done)} / ${pad(progress.total)} · ${elapsed.toFixed(1)}s`
+          : `${stageLabel}… ${elapsed.toFixed(1)}s`;
   } else if (hasAnalysis) {
     readout = retry
       ? retry.solved
@@ -1177,13 +1267,12 @@ export default function GameReview({
         : "Retry · find the best move"
       : safePly === 0
         ? `Starting position · White to move${openingName ? ` · ${openingName}` : ""}`
-        : `Move ${pad(safePly)} / ${pad(total)} · ${activeMove.classification} · ${formatEval(activeMove.evalAfter)}`;
+        : `Move ${pad(safePly)} / ${pad(total)} · ${activeMove.label ?? activeMove.classification} · ${formatEval(activeMove.evalAfter, activeMove.mateAfter)}${activeMove.critical ? " · critical" : ""}`;
   }
 
   const cardColor = activeMove
     ? CLASS_COLORS[activeMove.classification] ?? "var(--ink-muted)"
     : "var(--ink-faint)";
-  const runDepth = lastRun?.depth ?? depth;
   const primaryAction = canRetry
     ? { key: "retry", label: "Retry move", onClick: startRetry, disabled: false }
     : mistakePlies.length > 0
@@ -1198,9 +1287,11 @@ export default function GameReview({
         <div className="rv-toolbar__info">
           <span className="rv-toolbar__title">Game review</span>
           <span className="rv-toolbar__meta">
-            Stockfish 19 · {modeLabel(lastRun?.mode ?? mode)}
+            {lastRun?.engineType === "full" ? "Stockfish 19 Full" : "Stockfish 19 Lite"} · {modeLabel(lastRun?.mode ?? mode)}
             {lastRun ? ` · ${(lastRun.ms / 1000).toFixed(1)}s` : ""}
             {lastRun?.plies ? ` · ${lastRun.plies} plies` : ""}
+            {lastRun?.criticalCount ? ` · ${lastRun.criticalAnalyzed}/${lastRun.criticalCount} critical` : ""}
+            {lastRun?.provisionalCount ? ` · ${lastRun.provisionalCount} provisional` : ""}
             {" · "}
             {engine ? "ready" : "starting"}
           </span>
@@ -1292,9 +1383,15 @@ export default function GameReview({
             <span className="board-empty__glyph rv-scan__glyph" aria-hidden="true">
               ♞
             </span>
-            <p className="rv-scan__title">Analysing your game…</p>
+            <p className="rv-scan__title">
+              {progress?.stage === "download"
+                ? "Loading Stockfish 19 Full…"
+                : "Analysing your game…"}
+            </p>
             <p className="board-empty__text">
-              Stockfish is reading every move. Verdicts land when the scan ends.
+              {progress?.stage === "download"
+                ? `One-time download · ${progress.loaded != null && progress.total != null ? `${(progress.loaded / 1048576).toFixed(1)} / ${(progress.total / 1048576).toFixed(1)} MB` : "starting"}${progress.speedText ? ` · ${progress.speedText}` : ""}${progress.etaText ? ` · ETA ${progress.etaText}` : ""}`
+                : "Stockfish is reading every move. Verdicts land when the scan ends."}
             </p>
             <div className="rv-scan__bar">
               <div className="progress" aria-hidden="true">
@@ -1303,11 +1400,21 @@ export default function GameReview({
               <span className="rv-scan__pct">{progressPct}%</span>
             </div>
             <div className="rv-scan__meta">
-              <span>{progress?.stage === "verify" ? "Verifying" : "Analysing"}</span>
+              <span>
+                {progress?.stage === "download"
+                  ? "Downloading Full engine"
+                  : progress?.stage === "critical"
+                    ? "Verifying critical moves"
+                    : "Analysing"}
+              </span>
               <span>{elapsed.toFixed(1)}s</span>
             </div>
           </div>
         </section>
+      )}
+
+      {hasAnalysis && lastRun?.warning && (
+        <p className="notice rv-warning" role="status">{lastRun.warning}</p>
       )}
 
       {hasAnalysis && (
@@ -1332,11 +1439,11 @@ export default function GameReview({
                   <div
                     className="eval-bar"
                     role="img"
-                    aria-label={`Evaluation ${formatEval(evalCp)}`}
+                    aria-label={`Evaluation ${formatEval(evalCp, activeEval.mate)}`}
                   >
                     <span className="eval-bar__fill" style={{ height: `${whiteWin}%` }} />
                     <span className="eval-bar__mid" aria-hidden="true" />
-                    <span className="eval-bar__score" aria-hidden="true">{formatEval(evalCp)}</span>
+                    <span className="eval-bar__score" aria-hidden="true">{formatEval(evalCp, activeEval.mate)}</span>
                   </div>
                 </div>
                 <div className="board-wrap">
@@ -1359,7 +1466,7 @@ export default function GameReview({
                           filter: "drop-shadow(0 2px 6px rgba(0,0,0,.6))",
                         }}
                       >
-                        <MoveBadge classification={activeMove.classification} size="sm" />
+                        <MoveBadge classification={activeMove.classification} label={activeMove.label} size="sm" />
                       </div>
                     );
                   })()}
@@ -1488,24 +1595,39 @@ export default function GameReview({
                     <span className="rv-current__ply">PLY {pad(safePly)}</span>
                   </div>
                   <div className="rv-current__main">
-                    <MoveBadge classification={activeMove.classification} size="lg" />
+                    <MoveBadge classification={activeMove.classification} label={activeMove.label} size="lg" />
                     <div className="rv-current__ident">
                       <span className="rv-current__label" style={{ color: cardColor }}>
-                        {CLASS_META[activeMove.classification]?.label ?? activeMove.classification}
+                        {activeMove.label ?? CLASS_META[activeMove.classification]?.label ?? activeMove.classification}
+                        {activeMove.critical ? " · critical" : ""}
                       </span>
                       <span className="rv-current__sub">
                         {activeMove.san} · Move {pad(activeMove.moveNumber)} · {activeMove.color === "w" ? "White" : "Black"}
+                        {activeMove.depth ? ` · d${activeMove.depth}` : ""}
+                        {activeMove.verified ? " · verified" : activeMove.provisional ? " · provisional" : ""}
                       </span>
                     </div>
-                    <span className="rv-current__eval">{formatEval(activeMove.evalAfter)}</span>
+                    <span className="rv-current__eval">{formatEval(activeMove.evalAfter, activeMove.mateAfter)}</span>
                   </div>
 
-                  <p className="rv-current__note">{reasonText}</p>
+                  <p className="rv-current__note">
+                    {reasonText}
+                    {activeMove.provisional ? " Provisional: budget-limited or shallow search." : ""}
+                  </p>
+                  {engineEvidence && (
+                    <p className="rv-current__evidence">{engineEvidence}</p>
+                  )}
 
                   <div className="rv-compare">
                     <div className="rv-compare__row">
+                      <span className="rv-compare__k">Before</span>
+                      <span className="rv-compare__v">{formatEval(activeMove.evalBefore, activeMove.mateBefore)}</span>
+                      <span className="rv-compare__best">actual eval</span>
+                    </div>
+                    <div className="rv-compare__row">
                       <span className="rv-compare__k">Played</span>
                       <span className="rv-compare__v">{activeMove.san}</span>
+                      <span className="rv-compare__v">{formatEval(activeMove.evalAfter, activeMove.mateAfter)}</span>
                       {playedIsBest && <span className="rv-compare__best">best</span>}
                     </div>
                     <div className="rv-compare__row">
@@ -1514,11 +1636,29 @@ export default function GameReview({
                         {retry && !retry.solved ? "find it" : (bestSan ?? activeMove.bestMove ?? "—")}
                       </span>
                     </div>
-                    {!playedIsBest && activeMove.secondMove && activeMove.secondMove !== activeMove.bestMove && (
+                    {activeMove.secondMove && activeMove.secondMove !== activeMove.bestMove && (
                       <div className="rv-compare__row rv-compare__row--muted">
                         <span className="rv-compare__k">Alt</span>
                         <span className="rv-compare__v">
                           {bestMoveSan(activeMove.fenBefore, activeMove.secondMove) ?? activeMove.secondMove}
+                          {activeMove.pvGapWin != null ? ` · ${Number(activeMove.pvGapWin).toFixed(1)} EP gap` : ""}
+                        </span>
+                      </div>
+                    )}
+                    {bestLine.sans.length > 0 && (
+                      <div className="rv-compare__row rv-compare__row--muted">
+                        <span className="rv-compare__k">Line</span>
+                        <span className="rv-compare__v rv-compare__line">
+                          {bestLine.sans.slice(0, 8).join(" ")}
+                        </span>
+                      </div>
+                    )}
+                    {Number.isFinite(activeMove.expectedLoss) && (
+                      <div className="rv-compare__row rv-compare__row--muted">
+                        <span className="rv-compare__k">Diff</span>
+                        <span className="rv-compare__v">
+                          {activeMove.expectedLoss.toFixed(1)} EP loss
+                          {Number.isFinite(activeMove.cpLoss) ? ` · ${Math.round(activeMove.cpLoss)} cp` : ""}
                         </span>
                       </div>
                     )}
@@ -1560,6 +1700,16 @@ export default function GameReview({
                       >
                         {primaryAction.label}
                       </button>
+                      {bestLine.sans.length > 0 && (
+                        <button
+                          type="button"
+                          className="rv-btn rv-current__btn"
+                          onClick={showBestLine}
+                          title="Show the engine's suggested continuation on the board"
+                        >
+                          Play continuation
+                        </button>
+                      )}
                       {onTrainMistakes && mistakePlies.length > 0 && (
                         <button
                           type="button"
@@ -2002,9 +2152,10 @@ export default function GameReview({
                     </button>
                   ))}
                 </div>
+                <p className="load-hint">{mode.detail}</p>
               </div>
 
-              {hasAnalysis && analysedPgn && !sameMode(mode, lastRun?.mode ?? (lastRun?.depth ? { kind: lastRun.depth === 16 ? "deep" : "quick", depth: lastRun.depth } : null)) && (
+              {hasAnalysis && analysedPgn && !sameMode(mode, lastRun?.mode ?? null) && (
                 <button
                   type="button"
                   className="plaque plaque--line plaque--sm plaque--wide load-rerun"

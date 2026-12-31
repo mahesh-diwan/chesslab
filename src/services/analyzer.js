@@ -9,8 +9,9 @@ import {
 } from "./grading.js";
 import { detectMoveMotifs } from "./motifs.js";
 import { OPENING_LINES } from "./openings.js";
+import { searchPosition, evaluatePosition } from "../engine/search.js";
 
-export { cpToWinRate, classifyMove };
+export { cpToWinRate, classifyMove, searchPosition, evaluatePosition };
 
 const PIECE_VALUE = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 100 };
 
@@ -36,107 +37,6 @@ function makeAbortError() {
 
 function checkAborted(signal) {
   if (signal?.aborted) throw makeAbortError();
-}
-
-function goCommand({ depth, nodes }) {
-  if (nodes != null && Number.isFinite(Number(nodes))) {
-    return `go nodes ${Number(nodes)}`;
-  }
-  const useDepth =
-    depth != null && Number.isFinite(Number(depth)) ? Number(depth) : 12;
-  return `go depth ${useDepth}`;
-}
-
-/*
- * Parse one `info ... pv ...` line into a White-perspective score and mate
- * distance. UCI scores are relative to the side to move.
- */
-function parseInfoLine(msg, sign) {
-  if (!msg.startsWith("info ") || !msg.includes(" pv ")) return null;
-  const mp = msg.match(/\bmultipv (\d+)/);
-  const idx = mp ? parseInt(mp[1], 10) : 1;
-  const pvMatch = msg.match(/ pv (\S+)/);
-  if (!pvMatch) return null;
-
-  const mateMatch = msg.match(/score mate (-?\d+)/);
-  if (mateMatch) {
-    const mate = parseInt(mateMatch[1], 10) * sign;
-    const score = mate > 0 ? 100000 : mate < 0 ? -100000 : 0;
-    return { multipv: idx, score, mate, move: pvMatch[1] };
-  }
-  const cpMatch = msg.match(/score cp (-?\d+)/);
-  if (!cpMatch) return null;
-  return {
-    multipv: idx,
-    score: parseInt(cpMatch[1], 10) * sign,
-    mate: null,
-    move: pvMatch[1],
-  };
-}
-
-/*
- * One search, up to `multipv` lines. Returns the top score/move plus the second
- * line, which lets the review spot "only move" positions. Scores are always
- * from White's point of view; `mate` is a signed mate distance or null.
- */
-export async function searchPosition(
-  client,
-  fen,
-  { depth, nodes, multipv = 3, signal } = {}
-) {
-  checkAborted(signal);
-  const sign = fen.split(" ")[1] === "b" ? -1 : 1;
-  const lines = new Map();
-  let bestMove = null;
-
-  const result = await client.run(
-    {
-      until: "bestmove",
-      commands: [
-        "uci",
-        "setoption name UCI_LimitStrength value false",
-        `setoption name MultiPV value ${multipv}`,
-        `position fen ${fen}`,
-        goCommand({ depth, nodes }),
-      ],
-      onMessage: (msg) => {
-        if (msg.startsWith("info ")) {
-          const line = parseInfoLine(msg, sign);
-          if (line) lines.set(line.multipv, line);
-        } else if (msg.startsWith("bestmove")) {
-          const token = msg.trim().split(/\s+/)[1];
-          if (token) bestMove = token;
-        }
-      },
-    },
-    { signal }
-  );
-
-  if (result?.aborted || signal?.aborted) throw makeAbortError();
-
-  const list = [...lines.values()].sort((a, b) => a.multipv - b.multipv);
-  const top = list.find((line) => line.multipv === 1) ?? list[0] ?? null;
-  return {
-    bestMove: bestMove ?? result?.bestMove ?? null,
-    score: top?.score ?? 0,
-    mate: top?.mate ?? null,
-    second: list.find((line) => line.multipv === 2) ?? list[1] ?? null,
-    lines: list,
-  };
-}
-
-export async function evaluatePosition(
-  client,
-  fen,
-  { depth, nodes, signal } = {}
-) {
-  const report = await searchPosition(client, fen, {
-    depth,
-    nodes,
-    multipv: 1,
-    signal,
-  });
-  return { score: report.score, mate: report.mate };
 }
 
 function isBookMove(sans, ply) {

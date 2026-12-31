@@ -1,5 +1,8 @@
-const REASON_TEXT = {
+export const REASON_TEXT = {
   "missed-mate": "Missed a forced mate.",
+  "missed-win": "Missed a winning advantage.",
+  "missed-draw": "Missed a drawing chance.",
+  "already-lost": "Already lost: this continuation did not change the outcome.",
   "lost-forced-mate": "Lost a forced mate but stayed winning.",
   "missed-tactic": "Missed a tactic and lost ground.",
   "missed-opportunity": "Missed an opportunity to punish the previous mistake.",
@@ -57,6 +60,8 @@ function momentKind(move) {
   const cls = typeof move?.classification === "string" ? move.classification : "";
 
   if (reason === "missed-mate" || reason === "lost-forced-mate") return "missed-mate";
+  if (reason === "missed-win") return "missed-win";
+  if (reason === "missed-draw") return "missed-draw";
   if (reason === "missed-opportunity" || reason === "missed-tactic") return "missed-opportunity";
   if (reason === "brilliant" || cls === "Brilliant") return "brilliant";
   if (reason === "great-only-move" || reason === "great-punish" || cls === "Great") return "great";
@@ -70,6 +75,8 @@ function momentKind(move) {
 
 const KIND_LABEL = {
   "missed-mate": "Missed mate",
+  "missed-win": "Missed win",
+  "missed-draw": "Missed draw",
   "missed-opportunity": "Missed chance",
   brilliant: "Brilliant",
   great: "Great",
@@ -81,13 +88,15 @@ const KIND_LABEL = {
 
 const KIND_PRIORITY = {
   "missed-mate": 0,
-  blunder: 1,
-  brilliant: 2,
-  "missed-opportunity": 3,
-  great: 4,
-  tricky: 5,
-  mistake: 6,
-  best: 7,
+  "missed-win": 1,
+  blunder: 2,
+  brilliant: 3,
+  "missed-opportunity": 4,
+  "missed-draw": 5,
+  great: 6,
+  tricky: 7,
+  mistake: 8,
+  best: 9,
 };
 
 export function keyMoments(analysis) {
